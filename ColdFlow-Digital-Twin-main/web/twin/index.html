@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ColdFlow Warehouse Management | Unified 3D Digital Twin</title>
+  <link rel="stylesheet" href="css/twin.css">
+  <!-- Local Three.js & OrbitControls (Zero external dependencies) -->
+  <script src="js/three.min.js"></script>
+  <script src="js/OrbitControls.js"></script>
+  <script src="js/warehouse3D.js"></script>
+  <script src="js/twinController.js"></script>
+</head>
+<body>
+
+  <!-- Unified Application Shell -->
+  <div class="app-container interactive">
+
+    <!-- Top Industrial Navigation Bar -->
+    <header class="top-bar interactive">
+      <div class="brand-section">
+        <div class="brand-icon">📦</div>
+        <div>
+          <div class="brand-title">COLD<span>Flow</span></div>
+          <div class="brand-subtitle">Smart Cold-Chain Twin</div>
+        </div>
+      </div>
+
+      <!-- 5 Integrated Workspaces Tabs -->
+      <nav class="workspace-tabs">
+        <button class="tab-btn active" data-tab="studio">
+          <span>🏢</span> 3D Digital Twin
+        </button>
+        <button class="tab-btn" data-tab="dsa">
+          <span>🌲</span> DSA Operations
+        </button>
+        <button class="tab-btn" data-tab="coa">
+          <span>⚡</span> COA Hardware
+        </button>
+        <button class="tab-btn" data-tab="java">
+          <span>☕</span> Java OOP
+        </button>
+        <button class="tab-btn" data-tab="analytics">
+          <span>📊</span> IoT Analytics
+        </button>
+      </nav>
+
+      <!-- System Status Indicators & Alert Bell -->
+      <div class="system-status-pills">
+        <div class="status-pill">
+          <div id="db-status-dot" class="status-dot"></div>
+          <span id="db-status-label">Supabase: OK</span>
+        </div>
+        <div class="status-pill">
+          <span>C++: <strong id="cpp-engine-label" style="color:var(--cyan);">NATIVE_CPP</strong></span>
+        </div>
+        <div class="status-pill">
+          <span>Batches: <strong id="batch-count-badge" style="color:var(--amber);">0</strong></span>
+        </div>
+        <div class="status-pill">
+          <span>Stack: <strong id="stack-depth-badge" style="color:var(--emerald);">0</strong></span>
+        </div>
+        <button id="btn-alert-center" class="btn btn-secondary btn-alert-bell" title="Open Live Alert Center" style="position:relative; padding:5px 10px;">
+          <span>🔔</span> Alerts
+          <span id="alert-unread-badge" style="display:none; background:var(--rose); color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; font-weight:700; margin-left:4px;">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Organized Operations Command Ribbon -->
+    <div class="command-ribbon interactive">
+      <div class="ribbon-group">
+        <span class="ribbon-label">Inventory &amp; FEFO</span>
+        <button id="btn-add-batch" class="btn btn-primary" title="Intake inbound perishable batch">
+          <span>+</span> Inbound Batch
+        </button>
+        <button id="btn-dispatch-fefo" class="btn btn-amber" title="Dispatch earliest expiring batch via FEFO Heap">
+          <span>⚡</span> Dispatch FEFO
+        </button>
+        <button id="btn-undo-dispatch" class="btn btn-secondary" style="border-color:rgba(245,158,11,0.5); color:var(--amber);" title="Undo last dispatch from LIFO Stack">
+          <span>↩</span> Undo Dispatch
+        </button>
+        <button id="btn-view-inventory" class="btn btn-secondary" title="View and manage full warehouse inventory">
+          <span>📋</span> Inventory
+        </button>
+      </div>
+      <div class="ribbon-group">
+        <span class="ribbon-label">Simulation &amp; Audit</span>
+        <button id="btn-cycle-sim" class="btn btn-secondary" title="Trigger simulated cooling cycle">
+          <span>⟳</span> Run Cycle
+        </button>
+        <button id="btn-export-audit" class="btn btn-secondary" title="Export Executive Audit Report (CSV/JSON)">
+          <span>📥</span> Export Audit
+        </button>
+      </div>
+    </div>
+
+    <!-- Workspaces Container -->
+    <main class="workspace-content">
+
+      <!-- ========================================================================= -->
+      <!-- WORKSPACE 1: 3D DIGITAL TWIN & ADVANCED CG STUDIO                         -->
+      <!-- ========================================================================= -->
+      <div id="view-studio" class="workspace-view active">
+        <div class="studio-layout">
+
+          <!-- TOP ROW: 3 Distinct Zone Telemetry Cards (Freezer, Chiller, Ambient) -->
+          <div class="zone-summary-row">
+            <!-- Freezer Card -->
+            <div id="card-freezer" class="zone-card freezer" onclick="window.controller.openZoneInspector('Freezer')">
+              <div class="zone-card-icon">❄</div>
+              <div class="zone-card-body">
+                <div class="zone-card-title">Freezer</div>
+                <div class="zone-card-target">Target: <span id="telemetry-freezer-target">-20.0 °C</span></div>
+                <div class="zone-card-current">Current: <span id="telemetry-freezer-current" class="val-freezer">-19.65 °C</span></div>
+                <div class="zone-card-status">STATUS: <span id="telemetry-freezer-status" class="status-normal">NORMAL</span></div>
+                <div style="margin-top:6px;">
+                  <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-bottom:2px;">
+                    <span>Capacity</span>
+                    <span id="telemetry-freezer-cap-text">0/1000 (0%)</span>
+                  </div>
+                  <div style="height:5px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;">
+                    <div id="telemetry-freezer-cap-bar" style="height:100%; width:0%; background:#38bdf8; transition:width 0.3s ease;"></div>
+                  </div>
+                </div>
+              </div>
+              <button class="btn-breach-mini" onclick="event.stopPropagation(); window.controller.simulateBreach('Freezer')" title="Simulate Door Breach">⚠️ Breach</button>
+            </div>
+
+            <!-- Chiller Card -->
+            <div id="card-chiller" class="zone-card chiller" onclick="window.controller.openZoneInspector('Chiller')">
+              <div class="zone-card-icon">🌀</div>
+              <div class="zone-card-body">
+                <div class="zone-card-title">Chiller</div>
+                <div class="zone-card-target">Target: <span id="telemetry-chiller-target">4.0 °C</span></div>
+                <div class="zone-card-current">Current: <span id="telemetry-chiller-current" class="val-chiller">4.35 °C</span></div>
+                <div class="zone-card-status">STATUS: <span id="telemetry-chiller-status" class="status-normal">NORMAL</span></div>
+                <div style="margin-top:6px;">
+                  <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-bottom:2px;">
+                    <span>Capacity</span>
+                    <span id="telemetry-chiller-cap-text">0/1000 (0%)</span>
+                  </div>
+                  <div style="height:5px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;">
+                    <div id="telemetry-chiller-cap-bar" style="height:100%; width:0%; background:#10b981; transition:width 0.3s ease;"></div>
+                  </div>
+                </div>
+              </div>
+              <button class="btn-breach-mini" onclick="event.stopPropagation(); window.controller.simulateBreach('Chiller')" title="Simulate Door Breach">⚠️ Breach</button>
+            </div>
+
+            <!-- Ambient Card -->
+            <div id="card-ambient" class="zone-card ambient" onclick="window.controller.openZoneInspector('Ambient')">
+              <div class="zone-card-icon">🌡</div>
+              <div class="zone-card-body">
+                <div class="zone-card-title">Ambient</div>
+                <div class="zone-card-target">Target: <span id="telemetry-ambient-target">25.0 °C</span></div>
+                <div class="zone-card-current">Current: <span id="telemetry-ambient-current" class="val-ambient">25.35 °C</span></div>
+                <div class="zone-card-status">STATUS: <span id="telemetry-ambient-status" class="status-normal">NORMAL</span></div>
+                <div style="margin-top:6px;">
+                  <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-bottom:2px;">
+                    <span>Capacity</span>
+                    <span id="telemetry-ambient-cap-text">0/1000 (0%)</span>
+                  </div>
+                  <div style="height:5px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden;">
+                    <div id="telemetry-ambient-cap-bar" style="height:100%; width:0%; background:#f43f5e; transition:width 0.3s ease;"></div>
+                  </div>
+                </div>
+              </div>
+              <button class="btn-breach-mini" onclick="event.stopPropagation(); window.controller.simulateBreach('Ambient')" title="Simulate Door Breach">⚠️ Breach</button>
+            </div>
+          </div>
+
+          <!-- CENTER ROW: Warehouse Visualization (3D Viewport) -->
+          <div class="warehouse-viz-container">
+            <div class="viz-header">
+              <div class="viz-title"><span>📦</span> Warehouse Visualization</div>
+              <div class="viz-header-actions">
+                <button id="btn-toggle-heatmap" class="camera-btn" style="border-color:var(--cyan); color:var(--cyan); padding:3px 10px; font-size:11px;">🌡 Heatmap</button>
+                <button id="btn-open-cg-panel" class="btn btn-secondary" style="padding:3px 10px; font-size:11px;">⚙ CG Controls</button>
+              </div>
+            </div>
+
+            <!-- The 3D Canvas Viewport Box -->
+            <div id="warehouse-viewport" class="warehouse-canvas-box">
+              <!-- Top-Right Legend Overlay -->
+              <div class="viz-legend">
+                <div class="legend-item"><span class="legend-box freezer-box"></span> Freezer Zone</div>
+                <div class="legend-item"><span class="legend-box chiller-box"></span> Chiller Zone</div>
+                <div class="legend-item"><span class="legend-box ambient-box"></span> Ambient Zone</div>
+                <div class="legend-item"><span class="legend-icon">🚜</span> Robot</div>
+              </div>
+
+              <!-- Camera View Bar (Bottom Center) -->
+              <nav class="camera-controls-embedded">
+                <button class="camera-btn active" data-view="perspective" data-camera="overview">P: 3D Perspective</button>
+                <button class="camera-btn" data-view="ortho-top" data-camera="ortho-top">T: Ortho Top</button>
+                <button class="camera-btn" data-view="ortho-front" data-camera="ortho-front">F: Ortho Front</button>
+                <span style="color:var(--line); padding:0 3px;">|</span>
+                <button class="camera-btn" data-camera="freezer">Freezer (-20°C)</button>
+                <button class="camera-btn" data-camera="chiller">Chiller (4°C)</button>
+                <button class="camera-btn" data-camera="ambient">Ambient (25°C)</button>
+                <button class="camera-btn" data-camera="dock">Dispatch Dock</button>
+              </nav>
+
+              <!-- Minimap Toggle Button / Collapsible CO5 minimap -->
+              <div id="minimap-container" class="minimap-overlay-embedded">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:10px; font-weight:700; color:var(--cyan); text-transform:uppercase;">CO5 Minimap</span>
+                  <span id="minimap-outcode-badge" style="font-size:9px; font-family:monospace; color:var(--emerald);">Clip: ACTIVE</span>
+                </div>
+                <canvas id="minimap-canvas" class="minimap-canvas" width="160" height="80"></canvas>
+              </div>
+
+              <!-- AGV Status Pill -->
+              <div id="agv-hud-pill" class="status-pill-embedded">
+                <span style="color:var(--amber); font-weight:600;">🚜 AGV:</span>
+                <span id="agv-telemetry-status" style="font-family:monospace; color:var(--text);">IDLE (0.0 m/s)</span>
+              </div>
+
+              <!-- Performance Counter -->
+              <div id="engine-perf-hud" class="status-pill-embedded" style="right:12px; left:auto;">
+                <span style="color:var(--cyan); font-weight:600;">⚡</span>
+                <span id="fps-counter-badge" style="font-family:monospace;">60 FPS | 24K Polys</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTTOM ROW: Grid (Temperature Monitoring on Left, COA Registers & Inventory on Right) -->
+          <div class="studio-bottom-grid">
+
+            <!-- BOTTOM LEFT: Temperature Monitoring - CG Visualization -->
+            <div class="bottom-card">
+              <div class="card-header">
+                <div class="card-title"><span>📈</span> Temperature Monitoring - CG Visualization</div>
+                <div class="chart-legend-top">
+                  <span class="legend-tag cold"><span class="line-dot cold"></span> Freezer</span>
+                  <span class="legend-tag chill"><span class="line-dot chill"></span> Chiller</span>
+                  <span class="legend-tag ambient"><span class="line-dot ambient"></span> Ambient</span>
+                </div>
+              </div>
+              <div class="chart-container-box">
+                <svg id="live-temp-chart-svg" width="100%" height="160" viewBox="0 0 600 160"></svg>
+              </div>
+              <!-- Monospace Terminal Strip below Chart -->
+              <div class="coa-terminal-strip">
+                <div class="term-line header">R0 = Target | R1 = Current | R2 = Error | R3 = Control | R4 = Energy</div>
+                <div id="term-line-freezer" class="term-line">FREEZER &nbsp;| R0: -20.00 | R1: -19.65 | R2: 0.10 | R3: 0 | R4: 0.15 kWh | Compressor: OFF</div>
+                <div id="term-line-chiller" class="term-line">CHILLER &nbsp;| R0: &nbsp;4.00 | R1: &nbsp;4.35 | R2: 0.10 | R3: 0 | R4: 0.10 kWh | Compressor: OFF</div>
+                <div id="term-line-ambient" class="term-line">AMBIENT &nbsp;| R0: 25.00 | R1: 25.35 | R2: 0.10 | R3: 0 | R4: 0.15 kWh | Compressor: OFF</div>
+              </div>
+            </div>
+
+            <!-- BOTTOM RIGHT: COA Registers Table + Inventory Management -->
+            <div class="bottom-right-col">
+
+              <!-- Top: COA Control Registers Table -->
+              <div class="bottom-card compact">
+                <div class="card-header">
+                  <div class="card-title"><span>⚡</span> COA Control Registers</div>
+                </div>
+                <table class="coa-registers-table">
+                  <thead>
+                    <tr>
+                      <th style="width:28%;"></th>
+                      <th class="th-freezer">Freezer</th>
+                      <th class="th-chiller">Chiller</th>
+                      <th class="th-ambient">Ambient</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="reg-label">R0 = Target</td>
+                      <td id="tbl-r0-freezer" class="reg-val">-20.00</td>
+                      <td id="tbl-r0-chiller" class="reg-val">4.00</td>
+                      <td id="tbl-r0-ambient" class="reg-val">25.00</td>
+                    </tr>
+                    <tr>
+                      <td class="reg-label">R1 = Current</td>
+                      <td id="tbl-r1-freezer" class="reg-val">-19.65</td>
+                      <td id="tbl-r1-chiller" class="reg-val">4.35</td>
+                      <td id="tbl-r1-ambient" class="reg-val">25.35</td>
+                    </tr>
+                    <tr>
+                      <td class="reg-label">R2 = Error</td>
+                      <td id="tbl-r2-freezer" class="reg-val">0.35</td>
+                      <td id="tbl-r2-chiller" class="reg-val">0.35</td>
+                      <td id="tbl-r2-ambient" class="reg-val">0.35</td>
+                    </tr>
+                    <tr>
+                      <td class="reg-label">R3 = Control</td>
+                      <td id="tbl-r3-freezer" class="reg-val">0 (OFF)</td>
+                      <td id="tbl-r3-chiller" class="reg-val">0 (OFF)</td>
+                      <td id="tbl-r3-ambient" class="reg-val">0 (OFF)</td>
+                    </tr>
+                    <tr>
+                      <td class="reg-label">R4 = Energy</td>
+                      <td id="tbl-r4-freezer" class="reg-val">0.15 kWh</td>
+                      <td id="tbl-r4-chiller" class="reg-val">0.10 kWh</td>
+                      <td id="tbl-r4-ambient" class="reg-val">0.15 kWh</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Bottom: Inventory Management -->
+              <div class="bottom-card compact">
+                <div class="card-header">
+                  <div class="card-title"><span>📄</span> Inventory Management</div>
+                  <span style="font-size:11px; color:var(--muted);">Total Batches: <strong id="inv-total-batches" style="color:var(--text);">4</strong></span>
+                </div>
+                <div class="inventory-fefo-summary">
+                  <div style="font-size:11px; color:var(--muted); margin-bottom:4px; font-weight:600;">Earliest Expiring Batch:</div>
+                  <div id="inv-earliest-summary" style="font-size:12px; font-family:monospace; color:var(--cyan); background:rgba(0,0,0,0.3); padding:8px 10px; border-radius:6px; border:1px solid var(--line);">
+                    Batch ID: <strong id="inv-summary-batch">B002</strong> | Product: <strong id="inv-summary-prod">Yogurt</strong> | Qty: <strong id="inv-summary-qty">30</strong> | Expiry: <strong id="inv-summary-exp">2026-08-25</strong> | Zone: <strong id="inv-summary-zone">Chiller</strong>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Modals & Drawers inside Studio -->
+          <div style="display:none;">
+            <div id="zone-cards-container"></div>
+            <div id="inventory-list"></div>
+          </div>
+
+          <!-- Batch Inspector Drawer -->
+          <aside id="batch-inspector-drawer" class="panel-card" style="display:none; position:fixed; top:70px; right:20px; z-index:110; width:300px;">
+            <div class="card-header">
+              <div>
+                <span class="card-title">Batch Inspector</span>
+                <span id="inspect-fefo-tag" class="status-pill" style="margin-left:6px; display:none; background:rgba(245,158,11,0.2); color:var(--amber);">NEXT FEFO</span>
+              </div>
+              <button class="btn btn-secondary modal-close" style="padding:2px 8px; font-size:11px;" type="button">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
+              <div><span style="color:var(--muted);">Batch ID:</span> <strong id="inspect-batch-id">--</strong></div>
+              <div><span style="color:var(--muted);">Product:</span> <strong id="inspect-product-name">--</strong></div>
+              <div><span style="color:var(--muted);">Quantity:</span> <strong id="inspect-quantity">--</strong></div>
+              <div><span style="color:var(--muted);">Zone:</span> <strong id="inspect-zone">--</strong></div>
+              <div><span style="color:var(--muted);">Expiry Date:</span> <strong id="inspect-expiry">--</strong></div>
+            </div>
+            <div style="display:flex; gap:6px; margin-top:12px;">
+              <button id="btn-inspect-focus" class="btn btn-secondary" style="flex:1;">Focus 3D</button>
+              <button id="btn-inspect-edit-qty" class="btn btn-secondary" style="flex:1;">Edit Qty</button>
+              <button id="btn-inspect-delete" class="btn btn-secondary" style="border-color:var(--rose); color:var(--rose);">Delete</button>
+              <button id="btn-inspect-dispatch" class="btn btn-amber">Dispatch</button>
+            </div>
+          </aside>
+
+          <!-- Zone Diagnostics Drawer -->
+          <aside id="zone-inspector-drawer" class="panel-card" style="display:none; position:fixed; top:70px; right:20px; z-index:110; width:300px;">
+            <div class="card-header">
+              <span id="zone-inspect-title" class="card-title">Zone Diagnostics</span>
+              <button class="btn btn-secondary modal-close" style="padding:2px 8px; font-size:11px;" type="button">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; font-size:12px; margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--muted);">Current Temp:</span>
+                <strong id="zone-inspect-temp" style="color:var(--cyan); font-size:14px;">--</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--muted);">Target Temp:</span>
+                <strong id="zone-inspect-target">--</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--muted);">Compressor:</span>
+                <strong id="zone-inspect-compressor">--</strong>
+              </div>
+            </div>
+            <div style="border-top:1px solid var(--line); padding-top:8px;">
+              <div style="font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">COA Register Bank</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:11px; font-family:monospace; background:rgba(0,0,0,0.3); padding:8px; border-radius:6px; border:1px solid var(--line);">
+                <div>R0 (Target): <span id="reg-r0" style="color:var(--cyan);">--</span></div>
+                <div>R1 (Current): <span id="reg-r1" style="color:var(--cyan);">--</span></div>
+                <div>R2 (Error): <span id="reg-r2" style="color:var(--amber);">--</span></div>
+                <div>R3 (Control): <span id="reg-r3">--</span></div>
+                <div style="grid-column:1/3;">R4 (Energy kWh): <span id="reg-r4" style="color:var(--emerald);">--</span></div>
+              </div>
+            </div>
+            <div style="border-top:1px solid var(--line); padding-top:8px; margin-top:8px; display:flex; flex-direction:column; gap:6px; font-size:11px;">
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--muted);">Power Cost (₹8.50/kWh):</span>
+                <strong id="zone-inspect-cost" style="color:var(--amber);">₹0.00</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--muted);">Compressor Duty Cycle:</span>
+                <strong id="zone-inspect-duty" style="color:var(--cyan);">0.0%</strong>
+              </div>
+              <div style="display:flex; justify-content:space-between;">
+                <span style="color:var(--muted);">Hysteresis Savings:</span>
+                <strong id="zone-inspect-savings" style="color:var(--emerald);">₹0.00</strong>
+              </div>
+            </div>
+          </aside>
+
+          <!-- CG Studio Controls Panel -->
+          <aside id="cg-controls-panel" class="cg-controls-panel" style="display:none; position:fixed; top:70px; right:20px; z-index:120;">
+            <div class="card-header">
+              <span class="card-title">⚙ CG Studio Controls (CO1-CO6)</span>
+              <button id="btn-close-cg-panel" class="btn btn-secondary" style="padding:2px 8px; font-size:11px;">✕</button>
+            </div>
+            <!-- CO2 Transformations -->
+            <div style="margin-bottom:14px;">
+              <div style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; margin-bottom:6px;">CO2 Geometric Transformations</div>
+              <div class="form-group">
+                <label class="form-label">Target Object:</label>
+                <select id="cg-transform-target" class="form-select" style="font-size:11px;">
+                  <option value="agv">Autonomous Forklift (AGV)</option>
+                  <option value="rackFreezer">Freezer Rack Structure</option>
+                  <option value="selectedPallet">Selected Batch Pallet</option>
+                </select>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div>
+                  <label class="form-label">Translate X (<span id="val-tx">0.0</span>):</label>
+                  <input id="slider-tx" type="range" min="-10" max="10" step="0.2" value="0" style="width:100%;">
+                </div>
+                <div>
+                  <label class="form-label">Translate Z (<span id="val-tz">0.0</span>):</label>
+                  <input id="slider-tz" type="range" min="-10" max="10" step="0.2" value="0" style="width:100%;">
+                </div>
+                <div>
+                  <label class="form-label">Rotate Y (<span id="val-ry">0</span>°):</label>
+                  <input id="slider-ry" type="range" min="-180" max="180" step="5" value="0" style="width:100%;">
+                </div>
+                <div>
+                  <label class="form-label">Scale (<span id="val-s">1.0</span>x):</label>
+                  <input id="slider-s" type="range" min="0.5" max="2.0" step="0.05" value="1.0" style="width:100%;">
+                </div>
+              </div>
+            </div>
+            <!-- CO5 Line Clipping -->
+            <div style="margin-bottom:14px; border-top:1px solid var(--line); padding-top:10px;">
+              <div style="font-size:11px; font-weight:700; color:var(--amber); text-transform:uppercase; margin-bottom:6px;">CO5 Cohen-Sutherland Clipping</div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:12px;">Minimap Clipping:</span>
+                <button id="btn-toggle-clip-minimap" class="btn btn-secondary" style="font-size:11px;">Toggle [C]</button>
+              </div>
+            </div>
+            <!-- CO6 Lighting & Shading -->
+            <div style="border-top:1px solid var(--line); padding-top:10px;">
+              <div style="font-size:11px; font-weight:700; color:var(--emerald); text-transform:uppercase; margin-bottom:6px;">CO6 Lighting & Textures</div>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <div>
+                  <label class="form-label">Ambient Lighting:</label>
+                  <input id="slider-ambient-light" type="range" min="0" max="1.5" step="0.05" value="0.6" style="width:100%;">
+                </div>
+                <div>
+                  <label class="form-label">Zone Spotlights:</label>
+                  <input id="slider-spot-light" type="range" min="0" max="2.0" step="0.1" value="1.0" style="width:100%;">
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                  <span style="font-size:12px;">Dynamic Shadows:</span>
+                  <input id="chk-shadows" type="checkbox" checked>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:12px;">Wireframe Mode:</span>
+                  <input id="chk-wireframe" type="checkbox">
+                </div>
+              </div>
+            </div>
+          </aside>
+
+        </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- WORKSPACE 2: INVENTORY & DSA OPERATIONS (CO1 - CO5)                       -->
+      <!-- ========================================================================= -->
+      <div id="view-dsa" class="workspace-view">
+        <div class="page-container">
+
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <h2 class="section-title"><span>🌲</span> Data Structures & Algorithms Operations Studio</h2>
+              <div class="section-subtitle">Real-time inspection and benchmarking across CO1 (Arrays), CO2 (Linked Lists), CO3 (Stack & Queues), CO4 (Searching & Sorting), and CO5 (Hashing).</div>
+            </div>
+            <button id="btn-refresh-dsa" class="btn btn-secondary"><span>⟳</span> Refresh DSA Telemetry</button>
+          </div>
+
+          <!-- Row 1: CO1 Circular Buffer & CO3 Stack/Queues -->
+          <div class="grid-2">
+
+            <!-- CO1: Circular Buffer -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:var(--cyan);">CO1 · Circular Array Buffer</div>
+                  <div style="font-size:11px; color:var(--muted);">SensorReading[10] Rolling Memory Layout</div>
+                </div>
+                <div class="status-pill">Moving Avg: <strong id="dsa-moving-avg" style="color:var(--cyan);">-- °C</strong></div>
+              </div>
+              <div id="dsa-circular-buffer-grid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin:12px 0;"></div>
+              <div style="font-size:11px; color:var(--muted);">
+                Write Pointer automatically wraps modulo 10 ($index = (writeIndex) \pmod{10}$), providing $O(1)$ amortized insertion without shifting elements.
+              </div>
+            </div>
+
+            <!-- CO3: Dispatch Stack & Queues -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:var(--amber);">CO3 · Stack (LIFO) & Priority Queue (FEFO)</div>
+                  <div style="font-size:11px; color:var(--muted);">Undo Last Dispatch & Priority Queue Min-Heap</div>
+                </div>
+                <button id="btn-dsa-undo" class="btn btn-amber" style="padding:4px 10px; font-size:11px;">
+                  <span>↩</span> Undo Last Dispatch
+                </button>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px;">
+                <div>
+                  <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">
+                    Dispatch Stack (Depth: <span id="dsa-stack-depth">0</span>)
+                  </div>
+                  <div id="dsa-stack-items" style="max-height:140px; overflow-y:auto; background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:6px; font-size:11px;"></div>
+                </div>
+                <div>
+                  <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">
+                    FIFO Alert Queue
+                  </div>
+                  <div id="dsa-alert-items" style="max-height:140px; overflow-y:auto; background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:6px; font-size:11px;"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Row 2: CO2 Linked Lists -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div style="font-size:13px; font-weight:700; color:var(--emerald);">CO2 · Linked List Architectures</div>
+                <div style="font-size:11px; color:var(--muted);">Singly Linked List (Batch Ledger), Doubly Linked List (Inventory Flow), Circular Linked List (Zone Monitor)</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button id="btn-dll-forward" class="btn btn-secondary" style="padding:3px 8px; font-size:11px;">▶ Traverse Forward</button>
+                <button id="btn-dll-backward" class="btn btn-secondary" style="padding:3px 8px; font-size:11px;">◀ Traverse Backward</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:10px;">
+              <div>
+                <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">Singly Linked List (Ledger)</div>
+                <div id="dsa-sll-display" style="background:rgba(0,0,0,0.25); border:1px solid var(--line); border-radius:6px; padding:8px; height:120px; overflow-y:auto; font-family:monospace; font-size:11px;"></div>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">Doubly Linked List (Flow)</div>
+                <div id="dsa-dll-display" style="background:rgba(0,0,0,0.25); border:1px solid var(--line); border-radius:6px; padding:8px; height:120px; overflow-y:auto; font-family:monospace; font-size:11px;"></div>
+              </div>
+              <div>
+                <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">Circular Linked List (Zones)</div>
+                <div id="dsa-cll-display" style="background:rgba(0,0,0,0.25); border:1px solid var(--line); border-radius:6px; padding:8px; height:120px; overflow-y:auto; font-family:monospace; font-size:11px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 3: CO4 Search & Sort Benchmark vs CO5 Hash Table -->
+          <div class="grid-2">
+
+            <!-- CO4: Searching & Sorting Benchmark -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:var(--purple);">CO4 · Searching & Sorting Benchmark</div>
+                  <div style="font-size:11px; color:var(--muted);">Linear O(n) vs Binary O(log n) Search Comparison</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <input id="input-dsa-search-query" class="form-input" type="text" placeholder="Search Batch ID or Product Name (e.g. CF001 or Blood)..." style="flex:1;">
+                <button id="btn-run-search-compare" class="btn btn-primary">Compare Search</button>
+              </div>
+              <div id="dsa-search-match-result" style="font-size:11px; color:var(--muted); margin-bottom:8px; min-height:16px;"></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:10px;">
+                  <div style="font-size:11px; color:var(--muted);">Linear Search:</div>
+                  <div style="font-size:16px; font-weight:700; color:var(--cyan);"><span id="linear-search-steps">--</span> steps</div>
+                  <div style="font-size:10px; color:var(--muted);">Time: <span id="linear-search-time">--</span> ns</div>
+                </div>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:10px;">
+                  <div style="font-size:11px; color:var(--muted);">Binary Search (Sorted):</div>
+                  <div style="font-size:16px; font-weight:700; color:var(--emerald);"><span id="binary-search-steps">--</span> steps</div>
+                  <div style="font-size:10px; color:var(--muted);">Time: <span id="binary-search-time">--</span> ns</div>
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:11px; color:var(--muted);">Multi-Key Sorter:</span>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-secondary btn-sort" data-sort="expiry" style="padding:2px 8px; font-size:11px;">By Expiry Date</button>
+                  <button class="btn btn-secondary btn-sort" data-sort="quantity" style="padding:2px 8px; font-size:11px;">By Quantity</button>
+                  <button class="btn btn-secondary btn-sort" data-sort="batchId" style="padding:2px 8px; font-size:11px;">By Product ID</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- CO5: Hash Table with Separate Chaining -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:var(--cyan);">CO5 · Custom Hash Table (O(1) Avg)</div>
+                  <div style="font-size:11px; color:var(--muted);">Polynomial Hash & Separate Chaining Collision Resolution</div>
+                </div>
+                <div class="status-pill">Load Factor: <strong id="hash-load-factor" style="color:var(--cyan);">0.00</strong></div>
+              </div>
+              <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <input id="input-hash-key" class="form-input" type="text" placeholder="Lookup Batch ID or Product Name (e.g. CF001 or Blood)..." style="flex:1;">
+                <button id="btn-hash-lookup" class="btn btn-secondary">O(1) Lookup</button>
+              </div>
+              <div id="hash-lookup-result" style="font-size:11px; color:var(--muted); margin-bottom:8px;">Computed hash: -- | Target bucket: --</div>
+              <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:4px;">16-Bucket Memory Layout:</div>
+              <div id="hash-buckets-container" class="buckets-grid"></div>
+            </div>
+
+          </div>
+
+          <!-- Row 4: DSA Step-by-Step Algorithm Animator & Big-O Benchmark -->
+          <div class="grid-2">
+
+            <!-- Interactive Algorithm Step Animator -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:var(--purple);">Interactive DSA Step Animator</div>
+                  <div style="font-size:11px; color:var(--muted);">Binary Search Pointers, Min-Heap Swaps, and Hash Chaining</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button id="btn-anim-play" class="btn btn-emerald" style="padding:2px 8px; font-size:11px;">▶ Play</button>
+                  <button id="btn-anim-pause" class="btn btn-secondary" style="padding:2px 8px; font-size:11px;">⏸ Pause</button>
+                  <button id="btn-anim-step" class="btn btn-primary" style="padding:2px 8px; font-size:11px;">⏭ Step</button>
+                  <button id="btn-anim-reset" class="btn btn-secondary" style="padding:2px 8px; font-size:11px;">↺ Reset</button>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+                <label class="form-label" style="margin:0;">Algorithm:</label>
+                <select id="anim-algo-select" class="form-select" style="font-size:11px; flex:1;">
+                  <option value="binarySearch">Binary Search (Sorted Array)</option>
+                  <option value="heapSift">FEFO Min-Heap Sift-Up/Down</option>
+                  <option value="hashChain">Hash Table Collision Chaining</option>
+                </select>
+                <input id="anim-target-input" class="form-input" type="text" placeholder="Target key (e.g. 42)" style="width:110px; font-size:11px;">
+              </div>
+              <div id="animator-canvas-container" style="background:#050811; border:1px solid var(--line); border-radius:6px; min-height:130px; padding:12px; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+                <div id="animator-visual-stage" style="display:flex; gap:6px; align-items:center; justify-content:center; flex-wrap:wrap; width:100%;"></div>
+              </div>
+              <div id="animator-status-text" style="font-size:11px; color:var(--cyan); margin-top:8px; font-family:monospace;">
+                Ready. Click Step or Play to begin step-by-step algorithm animation.
+              </div>
+            </div>
+
+            <!-- Empirical Big-O Benchmark -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:var(--cyan);">Empirical Big-O Benchmark Engine</div>
+                  <div style="font-size:11px; color:var(--muted);">Nanosecond Execution Times across N = 100, 1,000, 10,000</div>
+                </div>
+                <button id="btn-run-big-o" class="btn btn-amber" style="padding:4px 10px; font-size:11px;">
+                  <span>⚡</span> Run 10K Benchmark
+                </button>
+              </div>
+              <div style="background:#090d16; border:1px solid var(--line); border-radius:6px; padding:10px; margin-top:8px;">
+                <svg id="benchmark-chart-svg" width="100%" height="150" viewBox="0 0 500 150"></svg>
+              </div>
+              <div style="display:flex; justify-content:space-around; font-size:10px; font-family:monospace; margin-top:8px; color:var(--muted);">
+                <span><strong style="color:var(--rose);">■ Linear O(N)</strong>: <span id="bench-lin-10k">--</span> ns</span>
+                <span><strong style="color:var(--cyan);">■ Binary O(log N)</strong>: <span id="bench-bin-10k">--</span> ns</span>
+                <span><strong style="color:var(--emerald);">■ Hash Table O(1)</strong>: <span id="bench-hash-10k">--</span> ns</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- WORKSPACE 3: COA HARDWARE & PIPELINE MONITOR (CO1 - CO4)                  -->
+      <!-- ========================================================================= -->
+      <div id="view-coa" class="workspace-view">
+        <div class="page-container">
+
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <h2 class="section-title"><span>⚡</span> Computer Organization & Architecture (COA) Monitor</h2>
+              <div class="section-subtitle">Real-time simulation of x86-64 (64-bit) CPU registers (CO1/CO2), 64-bit ALU arithmetic & shift-add multiplication (CO3), and 5-stage instruction pipelining with hazard detection (CO4).</div>
+            </div>
+            <button id="btn-refresh-coa" class="btn btn-secondary"><span>⟳</span> Refresh COA State</button>
+          </div>
+
+          <!-- Row 1: CO1/CO2 64-Bit x86-64 Registers & Assembly Kernel -->
+          <div class="grid-2">
+
+            <!-- 64-Bit x86-64 CPU Register Bank -->
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">x86-64 Microprocessor Registers (64-Bit)</span>
+                <span class="status-pill" style="color:var(--cyan);">Mode: Long Mode 64-Bit</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin:10px 0;">
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center;">
+                  <div style="font-size:10px; color:var(--muted);">RAX (Target)</div>
+                  <div id="coa-reg-eax" style="font-size:14px; font-weight:700; color:var(--cyan); font-family:monospace;">--</div>
+                </div>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center;">
+                  <div style="font-size:10px; color:var(--muted);">RBX (Current)</div>
+                  <div id="coa-reg-ebx" style="font-size:14px; font-weight:700; color:var(--cyan); font-family:monospace;">--</div>
+                </div>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center;">
+                  <div style="font-size:10px; color:var(--muted);">RCX (Error)</div>
+                  <div id="coa-reg-ecx" style="font-size:14px; font-weight:700; color:var(--amber); font-family:monospace;">--</div>
+                </div>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center;">
+                  <div style="font-size:10px; color:var(--muted);">RDX (Status)</div>
+                  <div id="coa-reg-edx" style="font-size:14px; font-weight:700; color:var(--emerald); font-family:monospace;">--</div>
+                </div>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:8px; text-align:center;">
+                  <div style="font-size:10px; color:var(--muted);">RSI (Trend)</div>
+                  <div id="coa-reg-esi" style="font-size:14px; font-weight:700; color:var(--purple); font-family:monospace;">--</div>
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.2); padding:8px 12px; border-radius:6px; border:1px solid var(--line); font-family:monospace; font-size:12px;">
+                <span style="color:var(--muted);">RFLAGS (64-Bit):</span>
+                <span>ZF: <strong id="coa-flag-zf" style="color:var(--cyan);">0</strong></span>
+                <span>SF: <strong id="coa-flag-sf" style="color:var(--amber);">0</strong></span>
+                <span>CF: <strong id="coa-flag-cf" style="color:var(--emerald);">0</strong></span>
+                <span>OF: <strong id="coa-flag-of" style="color:var(--rose);">0</strong></span>
+              </div>
+            </div>
+
+            <!-- Assembly Instruction Kernel -->
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">ColdFlow Cooling Decision Assembly Kernel (64-Bit)</span>
+                <span style="font-size:11px; color:var(--muted);">x86-64 Long Mode</span>
+              </div>
+              <pre style="background:#050811; border:1px solid var(--line); border-radius:6px; padding:10px; font-family:monospace; font-size:11px; color:var(--text); line-height:1.6; height:120px; overflow-y:auto;">
+MOV RCX, RBX       ; RCX = Current Temperature (RBX)
+SUB RCX, RAX       ; RCX = Current - Target -> Error
+CMP RCX, 20        ; Compare Error with 20 (2.0°C Threshold)
+JG  COOLING_ON     ; If Error > 20: Activate cooling compressor
+MOV RDX, 0         ; Else: Compressor OFF
+JMP DONE
+COOLING_ON:
+MOV RDX, 1         ; Compressor ON
+DONE: RET</pre>
+            </div>
+
+          </div>
+
+          <!-- Row 2: CO3 Computer Arithmetic & Shift-and-Add Multiplication -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div style="font-size:13px; font-weight:700; color:var(--amber);">CO3 · Computer Arithmetic Unit (ALU)</div>
+                <div style="font-size:11px; color:var(--muted);">64-Bit Binary/Hex Operands & Shift-and-Add Hardware Multiplication (COA CO3.asm)</div>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-top:8px;">
+              <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:10px;">
+                <div style="font-size:11px; color:var(--muted);">Operand A (Multiplicand):</div>
+                <div style="font-size:14px; font-weight:700; font-family:monospace; color:var(--cyan);" id="alu-op-a">13</div>
+                <div style="font-size:10px; font-family:monospace; color:var(--muted);">Bin: <span id="alu-op-a-bin">00001101</span> | Hex: <span id="alu-op-a-hex">0x0D</span></div>
+              </div>
+              <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:10px;">
+                <div style="font-size:11px; color:var(--muted);">Operand B (Multiplier):</div>
+                <div style="font-size:14px; font-weight:700; font-family:monospace; color:var(--cyan);" id="alu-op-b">5</div>
+                <div style="font-size:10px; font-family:monospace; color:var(--muted);">Bin: <span id="alu-op-b-bin">00000101</span> | Hex: <span id="alu-op-b-hex">0x05</span></div>
+              </div>
+              <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:10px;">
+                <div style="font-size:11px; color:var(--muted);">ALU Operations:</div>
+                <div style="font-size:11px; font-family:monospace; display:flex; flex-direction:column; gap:2px;">
+                  <div>ADD: <strong id="alu-res-add" style="color:var(--emerald);">18</strong> | SUB: <strong id="alu-res-sub">8</strong></div>
+                  <div>MUL: <strong id="alu-res-mul" style="color:var(--amber);">65</strong> | DIV: <strong id="alu-res-div">2</strong></div>
+                </div>
+              </div>
+            </div>
+            <div id="alu-shift-add-steps" style="background:rgba(0,0,0,0.25); border:1px solid var(--line); border-radius:6px; padding:8px; margin-top:8px; font-family:monospace; font-size:11px; color:var(--muted);"></div>
+          </div>
+
+          <!-- Row 3: CO4 5-Stage Instruction Pipeline Simulator -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div style="font-size:13px; font-weight:700; color:var(--cyan);">CO4 · 5-Stage Instruction Pipelining (IF → ID → EX → MEM → WB)</div>
+                <div style="font-size:11px; color:var(--muted);">Cycle-by-cycle execution, RAW Data Hazard Forwarding, and Control Signals Comparison</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="display:flex; align-items:center; gap:5px; font-size:11px; cursor:pointer;">
+                  <input type="checkbox" id="chk-data-forwarding" checked>
+                  <strong style="color:var(--emerald);">EX-EX Forwarding</strong>
+                </label>
+                <button id="btn-pipeline-step" class="btn btn-primary" style="padding:3px 9px; font-size:11px;">▶ +1 Cycle</button>
+                <button id="btn-pipeline-reset" class="btn btn-secondary" style="padding:3px 9px; font-size:11px;">↺ Reset</button>
+                <div class="status-pill" style="font-size:11px;">
+                  Cycle: <strong id="pipe-metric-cycle" style="color:var(--cyan);">1</strong> |
+                  Stalls: <strong id="pipe-metric-stalls" style="color:var(--rose);">0</strong> |
+                  CPI: <strong id="pipe-metric-cpi" style="color:var(--emerald);">1.00</strong>
+                </div>
+              </div>
+            </div>
+            <div style="overflow-x:auto; margin-top:10px;">
+              <table class="pipeline-table">
+                <thead>
+                  <tr>
+                    <th>Cycle</th>
+                    <th>IF (Fetch)</th>
+                    <th>ID (Decode)</th>
+                    <th>EX (Execute)</th>
+                    <th>MEM (Memory)</th>
+                    <th>WB (WriteBack)</th>
+                    <th>Hazard / Action</th>
+                  </tr>
+                </thead>
+                <tbody id="pipeline-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Control Signals Matrix -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px;">
+              <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:10px;">
+                <div style="font-size:11px; font-weight:700; color:var(--cyan); text-transform:uppercase; margin-bottom:6px;">Hardwired Control Signals</div>
+                <div id="hardwired-signals-table" style="font-size:11px; font-family:monospace;"></div>
+              </div>
+              <div style="background:rgba(0,0,0,0.3); border:1px solid var(--line); border-radius:6px; padding:10px;">
+                <div style="font-size:11px; font-weight:700; color:var(--amber); text-transform:uppercase; margin-bottom:6px;">Microprogrammed Control Unit (Control ROM)</div>
+                <div id="microprogrammed-signals-table" style="font-size:11px; font-family:monospace;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Energy Cost & Efficiency Tracker (R4 kWh @ ₹8.50/kWh) -->
+          <div id="coa-energy-card" class="card">
+            <div class="card-header">
+              <div>
+                <div style="font-size:13px; font-weight:700; color:var(--emerald);">⚡ Energy Cost & Hysteresis Efficiency Tracker</div>
+                <div style="font-size:11px; color:var(--muted);">Live R4 Register kWh Consumption, Duty-Cycle % & Tariff Cost (₹8.50 / kWh)</div>
+              </div>
+              <div class="status-pill">Total Bill: <strong id="coa-total-energy-cost" style="color:var(--amber); margin-left:4px;">₹0.00</strong></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:14px; align-items:center;">
+              <div id="coa-energy-breakdown" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;"></div>
+              <div style="background:#090d16; border:1px solid var(--line); border-radius:8px; padding:10px;">
+                <svg id="coa-energy-svg" width="100%" height="125" viewBox="0 0 360 125"></svg>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- WORKSPACE 4: JAVA OOP & LIVE OUTPUT VIEW                                  -->
+      <!-- ========================================================================= -->
+      <div id="view-java" class="workspace-view">
+        <div class="page-container">
+
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <h2 class="section-title"><span>☕</span> Java OOP Architecture & Live Backend Mirror</h2>
+              <div class="section-subtitle">Real-time browser replica of Dashboard.java, StorageZone runtime polymorphism inspector, and live streaming Java backend log console.</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button id="btn-launch-swing-desktop" class="btn btn-emerald">
+                <span>🖥</span> Launch Native Swing Window
+              </button>
+              <button id="btn-clear-logs" class="btn btn-secondary">Clear Logs</button>
+            </div>
+          </div>
+
+          <!-- Row 1: Java Swing Dashboard Mirror -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Live Java Swing Dashboard Replica (Dashboard.java)</span>
+              <span class="status-pill" style="color:var(--emerald);">JDK 21 Virtual Threads</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:10px;">
+              <div style="background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; font-weight:700;">
+                  <span>Freezer Zone</span>
+                  <span id="java-freezer-status" class="status-pill" style="background:rgba(16,185,129,0.2); color:var(--emerald);">NORMAL</span>
+                </div>
+                <div style="font-size:24px; font-weight:700; font-family:monospace; color:var(--cyan); margin:8px 0;" id="java-freezer-temp">-20.0 °C</div>
+                <div style="font-size:11px; color:var(--muted);">Target: -20.0°C | Safe: [-25°C to -15°C]</div>
+                <div style="font-size:11px; color:var(--muted); margin-top:4px;">Compressor: <strong id="java-freezer-comp" style="color:var(--cyan);">OFF</strong></div>
+              </div>
+              <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; font-weight:700;">
+                  <span>Chiller Zone</span>
+                  <span id="java-chiller-status" class="status-pill" style="background:rgba(16,185,129,0.2); color:var(--emerald);">NORMAL</span>
+                </div>
+                <div style="font-size:24px; font-weight:700; font-family:monospace; color:var(--emerald); margin:8px 0;" id="java-chiller-temp">4.0 °C</div>
+                <div style="font-size:11px; color:var(--muted);">Target: 4.0°C | Safe: [2°C to 8°C]</div>
+                <div style="font-size:11px; color:var(--muted); margin-top:4px;">Compressor: <strong id="java-chiller-comp" style="color:var(--emerald);">OFF</strong></div>
+              </div>
+              <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.3); border-radius:8px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; font-weight:700;">
+                  <span>Ambient Zone</span>
+                  <span id="java-ambient-status" class="status-pill" style="background:rgba(16,185,129,0.2); color:var(--emerald);">NORMAL</span>
+                </div>
+                <div style="font-size:24px; font-weight:700; font-family:monospace; color:var(--amber); margin:8px 0;" id="java-ambient-temp">25.0 °C</div>
+                <div style="font-size:11px; color:var(--muted);">Target: 25.0°C | Safe: [20°C to 30°C]</div>
+                <div style="font-size:11px; color:var(--muted); margin-top:4px;">Compressor: <strong id="java-ambient-comp" style="color:var(--amber);">OFF</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: OOP Hierarchy & Polymorphism -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Java OOP Class Hierarchy & Runtime Polymorphism</span>
+              <span style="font-size:11px; color:var(--muted);">Encapsulation, Inheritance, Abstract Methods & Interfaces</span>
+            </div>
+            <pre style="background:#050811; border:1px solid var(--line); border-radius:6px; padding:12px; font-family:monospace; font-size:11px; color:var(--cyan); line-height:1.6;">
+StorageZone (abstract)
+├── runCycle()              // Encapsulates CoolingALU execution & CppBridge IPC
+├── abstract isTemperatureSafe()
+│
+├── RefrigeratedZone extends StorageZone
+│   └── FreezerZone extends RefrigeratedZone
+│       implements TemperatureControl, InventoryAware
+│
+├── ChillerZone extends StorageZone
+└── AmbientZone extends StorageZone
+
+Interfaces:
+- InventoryOperations    --> Implemented by InventoryManager (DB-First write-through cache)
+- TemperatureControl     --> Implemented by FreezerZone
+- InventoryAware         --> Implemented by FreezerZone</pre>
+          </div>
+
+          <!-- Row 3: Live Java Server Logs Stream -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Live Java Server Telemetry & Database Transaction Logs (/api/logs)</span>
+              <span class="status-pill" style="color:var(--emerald);">Live Rolling Buffer</span>
+            </div>
+            <div id="java-log-console" class="log-console">
+              <div class="log-row"><span class="log-tag server">SERVER</span> <span>Connecting to live Java log stream...</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================================================= -->
+      <!-- WORKSPACE 5: IOT BIG-DATA SENSOR ANALYTICS                                -->
+      <!-- ========================================================================= -->
+      <div id="view-analytics" class="workspace-view">
+        <div class="page-container">
+
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <h2 class="section-title"><span>📊</span> IoT Big-Data Sensor Analytics Studio</h2>
+              <div class="section-subtitle">Real-time analysis of 1,411,515 historical sensor records with hourly downsampling, Z-score anomaly detection, and statistical distribution.</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label class="form-label" style="margin:0;">Primary Sensor:</label>
+              <select id="analytics-sensor-select" class="form-select" style="width:130px;"></select>
+              <label class="form-label" style="margin:0;">Overlay Sensor:</label>
+              <select id="analytics-sensor-select-2" class="form-select" style="width:130px;">
+                <option value="none">-- None --</option>
+              </select>
+              <button id="btn-analytics-focus-3d" class="btn btn-secondary">Focus in 3D</button>
+            </div>
+          </div>
+
+          <!-- Metrics Overview Strip -->
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:12px;">
+            <div class="card" style="padding:12px;">
+              <div style="font-size:11px; color:var(--muted);">Total Historical Records:</div>
+              <div style="font-size:20px; font-weight:700; color:var(--cyan);" id="stat-total-records">1,411,515</div>
+            </div>
+            <div class="card" style="padding:12px;">
+              <div style="font-size:11px; color:var(--muted);">Average Temperature:</div>
+              <div style="font-size:20px; font-weight:700; color:var(--emerald);" id="stat-avg-temp">-- °C</div>
+            </div>
+            <div class="card" style="padding:12px;">
+              <div style="font-size:11px; color:var(--muted);">Average Humidity:</div>
+              <div style="font-size:20px; font-weight:700; color:var(--amber);" id="stat-avg-hum">-- %</div>
+            </div>
+            <div class="card" style="padding:12px;">
+              <div style="font-size:11px; color:var(--muted);">Z-Score Anomalies Detected:</div>
+              <div style="font-size:20px; font-weight:700; color:var(--rose);" id="stat-anomaly-count">--</div>
+            </div>
+          </div>
+
+          <!-- Predictive Thermal Forecast Strip -->
+          <div class="card" style="padding:12px; margin-top:8px; border-color:rgba(56,189,248,0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:13px; font-weight:700; color:var(--cyan);">📈 Linear Regression Thermal Drift Forecast</span>
+                <span id="forecast-risk-badge" class="status-pill" style="color:var(--emerald);">Risk: LOW</span>
+              </div>
+              <div style="font-size:11px; font-family:monospace; color:var(--muted);">
+                Slope (&beta;₁): <strong id="forecast-slope" style="color:var(--cyan);">0.000 °C/hr</strong> |
+                R²: <strong id="forecast-r2" style="color:var(--amber);">0.95</strong> |
+                Projected Breach: <strong id="forecast-breach-time" style="color:var(--emerald);">Stable</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Time-Series Chart -->
+          <div class="card" style="position:relative;">
+            <div id="chart-tooltip" style="position:absolute; display:none; background:rgba(10,15,26,0.95); border:1px solid var(--cyan); padding:6px 10px; border-radius:6px; font-size:11px; font-family:monospace; pointer-events:none; z-index:100; box-shadow:0 4px 12px rgba(0,0,0,0.5);"></div>
+            <div class="card-header">
+              <span class="card-title">Hourly Downsampled Temperature Trend Line</span>
+              <span id="analytics-perf-badge" style="font-size:11px; color:var(--cyan);">Loading 500 downsampled data points...</span>
+            </div>
+            <div style="background:#090d16; border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:8px;">
+              <svg id="analytics-chart-svg" width="100%" height="240" viewBox="0 0 900 240"></svg>
+            </div>
+          </div>
+
+          <!-- Anomaly List Table -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Statistical Z-Score & Physical Rule Outlier Records</span>
+              <span style="font-size:11px; color:var(--muted);">Threshold: $Z > 2.5$ or Safe Range Breach</span>
+            </div>
+            <div id="analytics-anomalies-list" style="max-height:180px; overflow-y:auto; background:rgba(0,0,0,0.25); border:1px solid var(--line); border-radius:6px; padding:8px; margin-top:6px;"></div>
+          </div>
+
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Modal: Inbound Perishable Batch Intake -->
+  <div id="modal-add-batch" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Inbound Perishable Batch Intake</h3>
+        <button class="btn btn-secondary modal-close" type="button">✕</button>
+      </div>
+      <form id="form-add-batch">
+        <div class="form-group">
+          <label class="form-label">Batch ID</label>
+          <input id="input-batch-id" class="form-input" type="text" placeholder="e.g. CF012" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Product Name</label>
+          <input id="input-product-name" class="form-input" type="text" placeholder="e.g. Organic Strawberries" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quantity (Units)</label>
+          <input id="input-quantity" class="form-input" type="number" min="1" max="1000" value="80" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Expiry Date (YYYY-MM-DD)</label>
+          <input id="input-expiry-date" class="form-input" type="date" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assigned Storage Zone</label>
+          <select id="select-zone-name" class="form-select" required>
+            <option value="Freezer">Freezer Zone (-20°C)</option>
+            <option value="Chiller" selected>Chiller Zone (4°C)</option>
+            <option value="Ambient">Ambient Zone (25°C)</option>
+          </select>
+        </div>
+        <div id="inbound-slot-banner" style="background:rgba(6,182,212,0.08); border:1px solid rgba(6,182,212,0.35); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12px; display:flex; flex-direction:column; gap:4px;">
+          <div style="display:flex; justify-content:space-between;">
+            <span style="color:var(--muted);">Zone Remaining Capacity:</span>
+            <strong id="inbound-zone-capacity-info" style="color:var(--emerald);">--</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between;">
+            <span style="color:var(--muted);">Auto-Assigned Rack Slot:</span>
+            <strong id="inbound-next-slot-info" style="color:var(--cyan); font-family:monospace;">--</strong>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+          <button class="btn btn-secondary modal-close" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Commit to Supabase & Store in 3D Rack</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Full Warehouse Inventory Viewer -->
+  <div id="modal-inventory-list" class="modal-overlay">
+    <div class="modal-dialog" style="width:860px; max-width:94vw; max-height:86vh; display:flex; flex-direction:column;">
+      <div class="modal-header" style="margin-bottom:12px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h3 class="modal-title">Warehouse Inventory (FEFO Order)</h3>
+          <span id="inventory-modal-summary" class="status-pill" style="color:var(--cyan);">0 batches · 0 units</span>
+        </div>
+        <button class="btn btn-secondary modal-close" type="button">✕</button>
+      </div>
+      <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+        <input id="inventory-modal-search" class="form-input" type="text" placeholder="Filter by Batch ID or Product Name..." style="flex:1; min-width:200px;">
+        <select id="inventory-modal-zone" class="form-select" style="width:180px;">
+          <option value="ALL">All Zones</option>
+          <option value="Freezer">Freezer (-20°C)</option>
+          <option value="Chiller">Chiller (4°C)</option>
+          <option value="Ambient">Ambient (25°C)</option>
+        </select>
+      </div>
+      <div style="overflow-y:auto; flex:1; border:1px solid var(--line); border-radius:8px; background:rgba(0,0,0,0.28);">
+        <table style="width:100%; border-collapse:collapse; font-size:12px; text-align:left;">
+          <thead style="position:sticky; top:0; background:#0b1220; border-bottom:1px solid var(--line); color:var(--muted); font-size:11px; text-transform:uppercase;">
+            <tr>
+              <th style="padding:10px 12px;">#</th>
+              <th style="padding:10px 12px;">Batch ID</th>
+              <th style="padding:10px 12px;">Product Name</th>
+              <th style="padding:10px 12px;">Zone</th>
+              <th style="padding:10px 12px;">Qty</th>
+              <th style="padding:10px 12px;">Expiry</th>
+              <th style="padding:10px 12px; text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-modal-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-down Enterprise Alert Center Drawer -->
+  <aside id="alert-center-drawer" class="panel-card" style="display:none; position:fixed; top:66px; right:20px; z-index:1200; width:430px; max-width:92vw; max-height:76vh; flex-direction:column; box-shadow:0 16px 40px rgba(0,0,0,0.75); border:1px solid rgba(244,63,94,0.45);">
+    <div class="card-header" style="margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="card-title">🔔 Enterprise Alert Center</span>
+        <span id="alert-drawer-count" class="status-pill" style="color:var(--rose);">0 unread</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button id="btn-ack-all-alerts" class="btn btn-secondary" style="padding:3px 8px; font-size:11px;" type="button">Acknowledge All</button>
+        <button id="btn-close-alert-drawer" class="btn btn-secondary" style="padding:3px 8px; font-size:11px;" type="button">✕</button>
+      </div>
+    </div>
+    <div id="alert-center-list" style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:8px; max-height:58vh; padding-right:2px;"></div>
+  </aside>
+
+</body>
+</html>
