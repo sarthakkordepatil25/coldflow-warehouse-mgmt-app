@@ -12,6 +12,7 @@ The C++ engine processes temperature data using a **fixed-size C++ array** to st
 ## Array Implementation
 
 ### Array Declaration
+
 ```cpp
 const int MAX_SENSORS = 10;
 
@@ -25,6 +26,7 @@ SensorReading sensorArray[MAX_SENSORS];  // Fixed-size array
 ```
 
 ### Array Purpose
+
 - **Store sensor readings during one engine run** for trend analysis
 - **Maintain bounded memory usage** with predictable behavior
 - **Enable sensor data processing** (averaging, trend detection)
@@ -33,6 +35,7 @@ SensorReading sensorArray[MAX_SENSORS];  // Fixed-size array
 ### Array Operations Implemented
 
 #### 1. **Array Indexing & Insertion**
+
 ```cpp
 void addSensorReading(double temp, double humidity, int status) {
     sensorArray[sensorIndex].temperature = temp;
@@ -47,6 +50,7 @@ void addSensorReading(double temp, double humidity, int status) {
 ```
 
 #### 2. **Array Traversal**
+
 ```cpp
 double getAverageTemperature() {
     double sum = 0.0;
@@ -61,6 +65,7 @@ double getAverageTemperature() {
 ```
 
 #### 3. **Array Element Comparison**
+
 ```cpp
 int detectTrend() {
     // Compare oldest vs newest array elements
@@ -80,6 +85,7 @@ int detectTrend() {
 ## Processing Logic
 
 ### Input Format
+
 **File:** `cpp/input.txt`
 
 ```
@@ -88,6 +94,7 @@ int detectTrend() {
 ```
 
 **Example:**
+
 ```
 -18.5
 -20.0
@@ -114,6 +121,7 @@ history between separate runs. The thresholds above are decision bands; the
 current implementation does not preserve cooling state between runs.
 
 ### Output Format
+
 **File:** `cpp/output.txt`
 
 ```
@@ -122,6 +130,7 @@ current implementation does not preserve cooling state between runs.
 ```
 
 **Example:**
+
 ```
 1.50
 IDLE
@@ -132,18 +141,21 @@ IDLE
 ## Compilation
 
 ### On Windows (MinGW/MSVC)
+
 ```bash
 cd cpp
 g++ -o ColdFlowEngine.exe ColdFlowEngine.cpp
 ```
 
 Or with MSVC:
+
 ```bash
 cd cpp
 cl ColdFlowEngine.cpp /Fe:ColdFlowEngine.exe
 ```
 
 ### On Linux/macOS
+
 ```bash
 cd cpp
 g++ -o ColdFlowEngine ColdFlowEngine.cpp
@@ -157,6 +169,7 @@ system (`ColdFlowEngine.exe` on Windows, `ColdFlowEngine` elsewhere).
 ## Execution
 
 ### Direct Execution (Test)
+
 ```powershell
 Set-Location cpp
 @("-18.5", "-20.0") | Set-Content input.txt
@@ -165,7 +178,9 @@ Get-Content output.txt
 ```
 
 ### Integration with Java
+
 Run Java from the repository root. `CppBridge`:
+
 1. Writes temperature data to `cpp/input.txt`
 2. Executes `ColdFlowEngine.exe` from the `cpp/` directory
 3. Reads results from `cpp/output.txt`
@@ -176,55 +191,67 @@ Run Java from the repository root. `CppBridge`:
 ## Test Results
 
 ### Test Case 1: Warmer than target (moderate error)
+
 **Input:**
+
 ```
 -18.5
 -20.0
 ```
 
 **Expected Output:**
+
 ```
 1.50
 IDLE
 ```
 
 **Explanation:**  
+
 - Current: -18.5°C, Target: -20.0°C
 - Error: 1.5°C (too warm)
 - Action: Set cooling status to IDLE (the 1.5°C error is within the IDLE band)
 
 ### Test Case 2: At Target (No Cooling)
+
 **Input:**
+
 ```
 -20.1
 -20.0
 ```
 
 **Expected Output:**
+
 ```
 -0.1
 OFF
 ```
 
 **Explanation:**  
+
 - Current: -20.1°C, Target: -20.0°C
 - Error: -0.1°C (slightly cold)
 - Action: Keep compressor OFF
 
 ### Test Case 3: Warmer than target (moderate error)
+
 **Input:**
+
 ```
 -19.0
 -20.0
 ```
 
 **Expected Output:**
+
 ```
 1.0
 IDLE
 ```
 
 **Explanation:**  
+
 - Current: -19.0°C, Target: -20.0°C
 - Error: 1.0°C (within the IDLE band)
 - Trend: STABLE, because this invocation contains only one reading
@@ -262,6 +289,7 @@ Dashboard updated
 ---
 
 ## File Structure
+
 ```
 cpp/
   ├── ColdFlowEngine.cpp    (C++ source with array processing)

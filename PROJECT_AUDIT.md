@@ -40,6 +40,7 @@ ColdFlow is currently a **Windows-first / macOS-compatible single-node desktop-l
 ```
 
 ### Verified Technology Stack
+
 | Layer | Technology | Version / Artifacts |
 | :--- | :--- | :--- |
 | **Backend Runtime** | OpenJDK (Microsoft Build) | Java 21.0.12.1 LTS (`com.sun.net.httpserver.HttpServer`, Virtual Threads) |
@@ -57,6 +58,7 @@ ColdFlow is currently a **Windows-first / macOS-compatible single-node desktop-l
 ## 3. Existing Application Modules
 
 ### 3.1 Java Core & Services (`Java/src/coldflow/`)
+
 - **Entry & Orchestration:** `Main.java` (initializes `FreezerZone`, `ChillerZone`, `AmbientZone`, `InventoryManager`, starts `ColdFlowServer`, optional `--swing` flag and `--port=` flag).
 - **Storage Zones & Hardware Emulation:**
   - `StorageZone.java` (abstract base): holds `RegisterBank` ($R_0$–$R_4$), `CoolingALU`, `CircularBuffer(20)`, duty-cycle counters, async single-thread `DATABASE_WRITER` to `TemperatureRepository`, `injectThermalDisturbance(deltaTemp)`.
@@ -82,10 +84,12 @@ ColdFlow is currently a **Windows-first / macOS-compatible single-node desktop-l
   - `ColdFlowApiHandler.java`: 1,739-line REST & SSE router.
 
 ### 3.2 Native C++ Engine (`cpp/`)
+
 - `ColdFlowEngine.cpp`: reads `currentTemperature` and `targetTemperature` from `input.txt`, stores into a 10-element `SensorReading` array, computes running average & trend, evaluates hysteresis (`ON` > 2.0, `OFF` $\le$ 0.5, `IDLE` between, falling-trend damping), writes 2-line result to `output.txt`.
 - Also contains standalone academic C++ drivers (`CO2_*`, `CO3_CO4/*`) and `coa/COA_CO4_Control_Pipeline.cpp`, `coa/coldflow_80386.asm`, `coa/COA CO3.asm`, `graphics/ColdFlowOpenGL.cpp`, and `Academic_CO_Structure/`.
 
 ### 3.3 Web & 3D Digital Twin Client (`web/twin/`)
+
 - `index.html` (1,135 lines): 5-tab workspace (`3D Digital Twin`, `DSA Operations`, `COA Hardware`, `Java OOP`, `IoT Analytics`), command ribbon, 3 zone cards, inspector drawers, CG Studio panel, Alert Center drawer, Inventory & Inbound modals.
 - `js/warehouse3D.js` (1,955 lines): Three.js r128 procedural 3-chamber cutaway warehouse (`Freezer`, `Chiller`, `Ambient`), `InstancedMesh` racks/pallets/cartons, dynamic front-bay live batch pallets with canvas barcode decals, 4-fan evaporators, vapor particle emitters, animated AGV forklift, 9 clickable sensor octahedrons, perspective/ortho cameras, Cohen-Sutherland 2D minimap, thermal heatmap mode, rolling-door breach animation.
 - `js/twinController.js` (2,331 lines): SSE `/api/stream` + 3s polling fallback, 2s `/api/heartbeat` keepalive, live SVG charts, DSA step animator, Big-O benchmark chart, COA pipeline stepper, Java log mirror, dual-sensor analytics SVG chart + regression forecast, alert center actions.
@@ -95,6 +99,7 @@ ColdFlow is currently a **Windows-first / macOS-compatible single-node desktop-l
 ## 4. Backend Communication & Database Structure
 
 ### 4.1 REST & SSE Endpoints (`ColdFlowApiHandler.java`)
+
 - **System:** `GET /api/health`, `GET /api/heartbeat`, `GET /api/logs`, `POST /api/java/launch-swing`, `POST /api/shutdown`, `GET /api/stream` (SSE), `GET /api/export/audit?format=csv|json`
 - **Zones & Simulation:** `GET /api/zones`, `POST /api/simulation/cycle`, `POST /api/simulation/breach`
 - **Inventory & FEFO:** `GET /api/inventory`, `POST /api/inventory`, `POST /api/inventory/update`, `POST /api/inventory/delete`, `POST /api/inventory/dispatch`
@@ -103,7 +108,9 @@ ColdFlow is currently a **Windows-first / macOS-compatible single-node desktop-l
 - **Alerts:** `GET /api/alerts`, `POST /api/alerts/acknowledge`, `POST /api/alerts/resolve`
 
 ### 4.2 Supabase PostgreSQL Schema
+
 Verified across `DatabaseManager.java`, `BatchRepository.java`, `TemperatureRepository.java`, `SensorDatasetRepository.java`, and `docs/TECHNICAL_DOCUMENTATION.md`:
+
 1. `storage_zones` (`zone_id`, `zone_name`, `target_temperature`, `current_temperature`, `status`, `compressor_on`, `updated_at`)
 2. `batches` (`batch_id`, `product_name`, `quantity`, `expiry_date`, `zone_id`, `created_at`)
 3. `temperature_readings` (`reading_id`, `zone_id`, `temperature`, `humidity`, `recorded_at`)
@@ -114,6 +121,7 @@ Verified across `DatabaseManager.java`, `BatchRepository.java`, `TemperatureRepo
 ## 5. Existing Baseline Test Results (Pre-Modification)
 
 Executed in local sandbox prior to any code changes:
+
 - **`FEFOHeapTest`:** Passed (exit code `0`).
 - **`ColdFlowEngineParityTest`:** **18/18 Passed** (exit code `0`).
 - **`CppBridge` (`ColdFlowEngine.exe`):** Executed native Win64 binary (`Error: 1.50`, `Cooling: IDLE`, exit code `0`).
@@ -124,12 +132,14 @@ Executed in local sandbox prior to any code changes:
 ## 6. Critical Gaps, Security Issues & Cross-Platform Compatibility Problems
 
 ### 6.1 Security & Multi-Client Deployment Blockers
+
 1. **Hardcoded Database Credentials in Source:** `DatabaseManager.java` (line 134) and `run-mac.sh` (line 35) previously embedded a fallback plaintext database password (`<redacted>`).
 2. **No Authentication or Authorization:** Zero user auth, tokens, or role checks. Anyone reaching the server can mutate/delete inventory, trigger breaches, or invoke `/api/shutdown` (which executes `System.exit(0)`!).
 3. **Loopback-Only Server Binding:** `ColdFlowServer.java` binds to `127.0.0.1`, preventing access from mobile devices, LAN tablets, or remote cloud reverse proxies unless configured via `COLDFLOW_SERVER_HOST` / `0.0.0.0`.
 4. **Permissive CORS & Missing Security Headers:** `Access-Control-Allow-Origin` echoes arbitrary `Origin` without an allowlist; no CSP, `X-Content-Type-Options`, or rate/body-size limits on POST reads.
 
 ### 6.2 Data Integrity & Misleading Fallback Behavior
+
 1. **Unlabeled Simulated Fallbacks:** When Supabase is offline, `ColdFlowApiHandler` returns hardcoded `156835L` sensor counts and synthetic sine-wave points (`handleSensorSummary`, `handleSensorDownsampled`, `handleSensorPaginated`, `handleSensorAnomalies`, `handleSensorForecast`) without flagging them as `SIMULATED` / `FALLBACK` vs `HISTORICAL_DB` vs `LIVE_TWIN`.
 2. **Pre-seeded Synthetic Chart History:** `twinController.js` seeds 14 fabricated cycles into `tempHistory` before real telemetry arrives.
 3. **Silent DB Write Failures:** `InventoryManager.tryAddBatch`, `updateBatchQuantity`, `deleteBatch`, and `dispatchNextBatch` catch DB exceptions and still report HTTP `200/201 success: true` to the client, risking split-brain divergence between clients if DB is down.
@@ -137,6 +147,7 @@ Executed in local sandbox prior to any code changes:
 5. **Cross-Client State Drift:** `ColdFlowApiHandler` caches `FEFOHeap` in memory (`InventoryManager` loads once at startup) instead of refreshing/versioning cleanly against PostgreSQL when multiple clients or backend instances interact, and there is no batch version/conflict token for offline sync.
 
 ### 6.3 Cross-Platform, Mobile & 3D Compatibility Problems
+
 1. **Desktop-Locked CSS:** `twin.css` sets `html, body { overflow: hidden; }` and fixed desktop grids with only one media query (`max-width: 1360px`). Unusable on 360px–430px phones and tablets.
 2. **Blocking Native Dialogs:** `twinController.js` uses `prompt()` and `confirm()`, which fail or degrade poorly in mobile WebViews and Capacitor/Windows apps.
 3. **3D GPU/Memory Overhead on Mobile:** `warehouse3D.js` creates 2048x2048 shadow maps, 19+ active `PointLight`s, `devicePixelRatio` up to 2, and unthrottled 60fps `drawMinimap()` every frame, which drains mobile battery and drops frames on entry-level phones.
@@ -148,6 +159,7 @@ Executed in local sandbox prior to any code changes:
 ## 7. Recommended Universal Migration Architecture
 
 ### 7.1 Shared Core Architecture
+
 - **Centralized Backend (`Java/` + `cpp/`):**
   - Keep Java 21 + `CppBridge` + `ColdFlowEngine` **strictly server-side** (Windows `.exe` locally or Linux binary in Docker/cloud deployment, with `ColdFlowEngineTwin` automatic fallback).
   - Bind configurable host/port (`COLDFLOW_SERVER_HOST`, `PORT` / `COLDFLOW_SERVER_PORT`), disable remote `/api/shutdown` unless loopback/admin-authorized, and add **Bearer Token / HMAC-JWT Auth** with role-based access (`ADMIN`, `OPERATOR`, `VIEWER`) + user management table (`coldflow_users`) or configurable bootstrap users via environment variables.
@@ -155,6 +167,7 @@ Executed in local sandbox prior to any code changes:
   - Add configurable **CORS allowlist** (including `capacitor://localhost`, `http://localhost`, `https://localhost`, PWA origins) and `GET /api/metrics/overview` + `GET /api/reports/summary` + `POST /api/zones/target` (for Settings/Zone management).
 
 ### 7.2 Shared Responsive Web + PWA Layer (`web/twin/`)
+
 - **Industrial SaaS Shell:**
   - Preserve 100% of existing 3D Digital Twin, FEFO, DSA Operations (CO1–CO5), COA Hardware (CO1–CO4), Java OOP Mirror, and IoT Analytics capabilities.
   - Re-architect navigation into a **10-section industrial SaaS sidebar** on desktop (`Overview`, `Digital Twin`, `Live Monitoring`, `Inventory Management`, `Warehouse Zones`, `Temperature Analytics`, `Anomaly Detection`, `Dispatch Management`, `Reports & Analytics`, `Settings`) while nesting or directly linking DSA/COA/Java OOP engineering views inside dedicated workspaces/tabs so zero academic functionality is lost.
@@ -166,6 +179,7 @@ Executed in local sandbox prior to any code changes:
   - Automatic + user-selectable quality profiles (`High / Desktop`, `Balanced`, `Eco / Mobile`): adjusts `pixelRatio`, shadow map size (`2048` vs `1024` vs off), particle density, and minimap redraw cadence while keeping all 3 chambers, racks, pallets, AGV, heatmap, and raycasting functional on touchscreens (including pinch/orbit touch hints & tap selection tolerance).
 
 ### 7.3 Native Cross-Platform Targets
+
 1. **Android & iOS (Capacitor):**
    - Initialize Capacitor workspace (`package.json`, `capacitor.config.json`) pointing `webDir` to a synced/built `www/` (mirrored from `web/twin/` via build script so there is ONE single frontend source of truth!).
    - Integrate `@capacitor/status-bar`, `@capacitor/splash-screen`, `@capacitor/app` (hardware Android back-button routing), `@capacitor/network`, and `@capacitor/push-notifications` / `@capacitor/local-notifications` (with clean runtime fallback when running in standard browsers or without Firebase/APNs credentials).

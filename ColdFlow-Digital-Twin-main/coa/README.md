@@ -14,6 +14,7 @@ This module implements genuine 80386-oriented assembly code for temperature cont
 ### Processor Registers (32-bit)
 
 #### **General Purpose Registers**
+
 ```
 ┌─────────────────────────────────────────────┐
 │ 32-bit Registers (80386+)                   │
@@ -30,6 +31,7 @@ This module implements genuine 80386-oriented assembly code for temperature cont
 ```
 
 #### **EFLAGS Register (Condition Flags)**
+
 ```
 Bit  Name  Description
 ─────────────────────────────────────────────
@@ -67,6 +69,7 @@ In `coldflow_temp_control()` function:
 ### 1. Data Movement
 
 **MOV** - Move data between registers/memory
+
 ```assembly
 MOV destination, source
 
@@ -77,6 +80,7 @@ Examples:
 ```
 
 **Instruction Execution Flow:**
+
 - Fetches source operand
 - Copies to destination operand
 - No flags affected
@@ -87,6 +91,7 @@ Examples:
 ### 2. Arithmetic Operations
 
 **SUB** - Subtract (for error calculation)
+
 ```assembly
 SUB destination, source
 ; Performs: destination = destination - source
@@ -98,12 +103,14 @@ Example (TEMPERATURE ERROR CALCULATION):
 ```
 
 **Flags Affected:**
+
 - `ZF` (Zero Flag): Set if result == 0 (at target temperature)
 - `SF` (Sign Flag): Set if result < 0 (too cold)
 - `CF` (Carry Flag): Set if borrow occurred
 - `OF` (Overflow Flag): Set on signed overflow
 
 **Temperature Error Interpretation:**
+
 ```
 ECX Result    Meaning
 ─────────────────────────────────────
@@ -117,6 +124,7 @@ ECX < 0       Current < Target (too cold, stop cooling)
 ### 3. Comparison Instructions
 
 **CMP** - Compare (sets flags without storing result)
+
 ```assembly
 CMP destination, source
 ; Performs: destination - source, updates flags only
@@ -128,11 +136,13 @@ Example (THRESHOLD COMPARISON):
 ```
 
 **After CMP execution:**
+
 - Flags are set exactly as SUB would set them
 - No register values are modified
 - Flags control subsequent conditional jumps
 
 **Comparison Result Mapping:**
+
 ```
 Condition       Flags               Meaning
 ────────────────────────────────────────────────
@@ -146,6 +156,7 @@ ECX < EAX       SF!=ZF              Error below threshold
 ### 4. Conditional Branching
 
 **JG** - Jump if Greater (unsigned comparison)
+
 ```assembly
 JG label
 ; Jump if: Zero Flag == 0 AND Sign Flag == 0
@@ -158,6 +169,7 @@ Example (COOLING DECISION):
 ```
 
 **JL** - Jump if Less (signed comparison)
+
 ```assembly
 JL label
 ; Jump if: Sign Flag != Zero Flag
@@ -169,6 +181,7 @@ Example (TREND DETECTION):
 ```
 
 **JE** - Jump if Equal
+
 ```assembly
 JE label
 ; Jump if: Zero Flag == 1
@@ -180,6 +193,7 @@ Example:
 ```
 
 **JLE** - Jump if Less or Equal
+
 ```assembly
 JLE label
 ; Jump if: (Sign Flag != Zero Flag) OR (Zero Flag == 1)
@@ -191,6 +205,7 @@ Example (IDLE THRESHOLD):
 ```
 
 **JMP** - Unconditional Jump
+
 ```assembly
 JMP label
 ; Always jump to label (no condition check)
@@ -204,6 +219,7 @@ Example:
 ### 5. Bitwise Operations
 
 **XOR** - Bitwise Exclusive OR (often used to clear registers)
+
 ```assembly
 XOR destination, source
 ; Performs: destination = destination XOR source
@@ -215,6 +231,7 @@ Example (CLEAR REGISTER):
 ```
 
 **AND** - Bitwise AND (used for bit testing)
+
 ```assembly
 AND destination, source
 
@@ -229,6 +246,7 @@ Example (BIT TESTING - in CoolingALU):
 ### 6. Stack Operations
 
 **PUSH** - Push register onto stack
+
 ```assembly
 PUSH register
 ; Decrements ESP (stack pointer)
@@ -242,6 +260,7 @@ Example (PROLOG):
 ```
 
 **POP** - Pop from stack into register
+
 ```assembly
 POP register
 ; Loads value from ESP location into register
@@ -261,6 +280,7 @@ Example (EPILOG):
 ### 7. Return Instruction
 
 **RET** - Return from Subroutine
+
 ```assembly
 RET
 ; Pops return address from stack into EIP
@@ -340,7 +360,9 @@ je  .trend_stable           ; If error = 0: stable
 ## Execution Example
 
 ### Test Case: Freezer Zone
+
 **Input:**
+
 ```
 EAX (Target)  = -200  (representing -20.0°C)
 EBX (Current) = -185  (representing -18.5°C)
@@ -393,6 +415,7 @@ EBX (Current) = -185  (representing -18.5°C)
 ```
 
 ### Final Result
+
 ```
 EAX = -200      (unchanged)
 EBX = -185      (unchanged)
@@ -411,7 +434,7 @@ CF  = 0         (No carry/borrow)
 ### Instruction Timing (Approximate 80386 cycles)
 
 | Instruction | Cycles | Notes |
-|---|---|---|
+| --- | --- | --- |
 | MOV reg, reg | 2 | Register-to-register |
 | SUB reg, reg | 2 | Arithmetic operation |
 | CMP reg, reg | 2 | No result storage |
@@ -421,6 +444,7 @@ CF  = 0         (No carry/borrow)
 | RET | 10 | Return from subroutine |
 
 **Total cycles for coldflow_temp_control():**
+
 - Best case (no jumps taken): ~50 cycles
 - Worst case (all jumps taken): ~100 cycles
 
@@ -431,12 +455,14 @@ CF  = 0         (No carry/borrow)
 ### Native 80386 Assembly Compilation
 
 **On Linux (using NASM or GAS):**
+
 ```bash
 nasm -f elf -o coldflow_80386.o coldflow_80386.asm
 ld -o coldflow_80386 coldflow_80386.o
 ```
 
 **On Windows (using MASM or NASM):**
+
 ```bash
 nasm -f win32 -o coldflow_80386.obj coldflow_80386.asm
 link coldflow_80386.obj
@@ -474,7 +500,8 @@ int result = coldflow_temp_control(target_temp, current_temp);
 
 ## Integration with ColdFlow Java System
 
-### From ColdFlowEngine.cpp:
+### From ColdFlowEngine.cpp
+
 ```cpp
 // Could call the assembly function directly:
 // int error = coldflow_80386_calculate_error(current, target);
@@ -483,8 +510,10 @@ int result = coldflow_temp_control(target_temp, current_temp);
 // Currently implemented in pure C++ for portability
 ```
 
-### 80386 Instruction Simulation in Java:
+### 80386 Instruction Simulation in Java
+
 The `RegisterBank` and `CoolingALU` classes simulate this instruction flow:
+
 - `RegisterBank` simulates the register set
 - `CoolingALU` performs arithmetic similar to 80386 instructions
 
@@ -493,6 +522,7 @@ The `RegisterBank` and `CoolingALU` classes simulate this instruction flow:
 ## Status Flag Reference
 
 ### Sign Flag (SF)
+
 ```
 SF = 1  → Result is negative (MSB=1)
 SF = 0  → Result is positive or zero (MSB=0)
@@ -501,6 +531,7 @@ Used for: Signed comparisons (JL, JG)
 ```
 
 ### Zero Flag (ZF)
+
 ```
 ZF = 1  → Result is zero
 ZF = 0  → Result is non-zero
@@ -509,6 +540,7 @@ Used for: Equality tests (JE, JNE), testing conditions
 ```
 
 ### Carry Flag (CF)
+
 ```
 CF = 1  → Borrow occurred on SUB
 CF = 0  → No borrow
@@ -517,6 +549,7 @@ Used for: Unsigned arithmetic, overflow detection
 ```
 
 ### Overflow Flag (OF)
+
 ```
 OF = 1  → Signed overflow occurred
 OF = 0  → No signed overflow

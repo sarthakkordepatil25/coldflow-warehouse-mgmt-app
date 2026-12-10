@@ -1,4 +1,5 @@
 # ColdFlow: Smart Cold-Chain Warehouse – Technical Documentation & System Specification
+
 ## Unified 3D Digital Twin Architecture, Algorithms & Performance Engineering
 
 **Version:** 2.0.0 (Production Release)  
@@ -15,7 +16,8 @@ Perishable food, pharmaceuticals, and biological materials experience catastroph
 
 **ColdFlow** transforms cold-chain logistics by unifying inventory management, algorithmic First-Expired-First-Out (FEFO) scheduling, C++ thermal processing, big-data environmental IoT analytics, and high-fidelity 3D spatial simulation into **ONE unified desktop application**.
 
-### Core Technical Pillars:
+### Core Technical Pillars
+
 1. **Single-Launch Unified Desktop Experience:** Launches via a single click (`Run-ColdFlow.bat` / `Run-ColdFlow.ps1`) into a borderless, hardware-accelerated desktop window powered by Microsoft Edge Native Application Mode (`--app`), eliminating browser chrome and fragmented terminal windows.
 2. **Unified 5-Workspace Academic Platform:** Seamlessly merges all four core curriculum areas inside a clean industrial web shell (`web/twin/`):
    - **3D Digital Twin & Advanced CG Studio (CG CO1–CO6):** 3D perspective/orthographic projections, Cohen-Sutherland line clipping minimap overlay, transform controls, and procedural PBR textures.
@@ -71,39 +73,49 @@ flowchart TD
 ## 3. Subsystem Specifications & Multi-Language Integration
 
 ### 3.1. Desktop Window & Process Lifecycle Supervisor
+
 Instead of asking users to open browser tabs or start separate processes, ColdFlow runs under a unified PowerShell supervisor (`Run-ColdFlow.ps1`):
+
 1. **Environment Verification:** Validates environment variables or loads credentials from `.env`.
 2. **Dynamic Compilation:** Compiles Java sources with JDBC and Gson drivers into a secure temporary build cache.
 3. **Backend Bootstrap:** Starts `coldflow.Main` on `127.0.0.1:8080`.
 4. **Health Probe:** Polls `http://127.0.0.1:8080/api/health` until the server reports `ONLINE` and Supabase reports connected.
 5. **Native App Launch:** Launches Microsoft Edge in standalone App Mode:
+
    ```cmd
    msedge.exe --app=http://127.0.0.1:8080 --window-size=1600,1000 --window-position=50,50 --app-title="ColdFlow | 3D Digital Twin"
    ```
+
 6. **Graceful Shutdown:** When the user closes the desktop window, the supervisor issues a graceful shutdown beacon to `/api/shutdown` and ensures all child threads, C++ pipes, and background schedulers are cleanly terminated with zero orphaned processes.
 
 ### 3.2. Java 21 REST API & Project Loom Virtual Threads
+
 The core server is built with zero heavyweight third-party web frameworks (no Spring Boot, Tomcat, or Node.js), relying entirely on Java 21's lightweight native HTTP server:
+
 - **Port:** `127.0.0.1:8080` (binds to loopback for security).
 - **Concurrency:** `Executors.newVirtualThreadPerTaskExecutor()` spawns a dedicated virtual thread per incoming HTTP request, ensuring high throughput and negligible memory footprint.
 - **Serialization:** Google Gson 2.10.1 with custom type adapters for `LocalDate` and `LocalDateTime` ISO-8601 formatting.
 
 ### 3.3. Dual-Track C++20 Thermal Engine & Parity Twin
+
 Thermal processing requires real-time sliding-window statistics, rate-of-change trend detection, and hysteresis control:
+
 - **Native Track (`ColdFlowEngine.exe`):** Compiled with MSVC/MinGW C++20. Operates through stdin/stdout text IPC pipes (`input.txt` / `output.txt` or direct process streams), maintaining a circular buffer of the last 10 temperature readings per sensor node.
 - **Java Algorithmic Twin (`ColdFlowEngineTwin.java`):** Designed as an automated fallback if host execution policies (such as Windows WDAC, AppLocker, or security sandboxes) restrict native execution.
 - **Mathematical Parity Verification (`ColdFlowEngineParityTest.java`):** An automated 18-case test harness verifies that the Java Twin produces 100% identical outputs for any given inputs:
-  * Hysteresis thresholds: $ON\_THRESHOLD = 2.0^\circ\text{C}$, $OFF\_THRESHOLD = 0.5^\circ\text{C}$.
-  * Damping logic: Falling temperature trend ($trend < 0$) with positive error ($error > 0$) suppresses compressor cycling to prevent mechanical wear (`IDLE` state).
+  - Hysteresis thresholds: $ON\_THRESHOLD = 2.0^\circ\text{C}$, $OFF\_THRESHOLD = 0.5^\circ\text{C}$.
+  - Damping logic: Falling temperature trend ($trend < 0$) with positive error ($error > 0$) suppresses compressor cycling to prevent mechanical wear (`IDLE` state).
 
 ---
 
 ## 4. Algorithmic Specifications
 
 ### 4.1. FEFO Min-Heap with $O(1)$ Dual Index Map
+
 Perishable goods must be dispatched strictly in First-Expired-First-Out sequence. Linear scans over thousands of inventory items introduce unacceptable latency and risk expired stock being missed.
 
 ColdFlow implements `coldflow.FEFOHeap` using an optimized Min-Heap data structure augmented with an in-memory index hash map:
+
 - **Underlying Array:** `List<Batch> heap` maintains the binary min-heap property where the parent node has an earlier expiry date than its children.
 - **Index Map:** `Map<String, Integer> indexMap` maps `batchId -> heapIndex`.
 
@@ -123,18 +135,19 @@ graph TD
 | **Insert New Batch** | $O(1)$ | $O(\log n)$ | **$O(\log n)$** |
 | **Dispatch Earliest** | $O(n)$ | $O(\log n)$ | **$O(\log n)$** |
 | **Find by Batch ID** | $O(n)$ | $O(n)$ | **$O(1)$** (via HashMap) |
-| **Delete by Batch ID**| $O(n)$ | $O(n)$ | **$O(\log n)$** (via index swap & sift) |
+| **Delete by Batch ID** | $O(n)$ | $O(n)$ | **$O(\log n)$** (via index swap & sift) |
 
 ### 4.2. Thermal Hysteresis & Falling-Trend Damping
+
 Rapid cycling of industrial refrigeration compressors leads to mechanical fatigue and excessive electrical consumption. ColdFlow implements a dual-boundary hysteresis algorithm:
 
 $$\Delta T = T_{\text{current}} - T_{\text{target}}$$
 
-$$\text{Decision} = \begin{cases} 
+$$\text{Decision} = \begin{cases}
 \text{ON} & \text{if } \Delta T > 2.0^\circ\text{C} \\
 \text{OFF} & \text{if } \Delta T \le 0.5^\circ\text{C} \\
 \text{IDLE (Damped)} & \text{if } 0.5^\circ\text{C} < \Delta T \le 2.0^\circ\text{C} \text{ and } \text{trend} < 0 \\
-\text{ACTIVE} & \text{if } \Delta T > 1.5^\circ\text{C} \text{ and } \text{trend} \ge 0 
+\text{ACTIVE} & \text{if } \Delta T > 1.5^\circ\text{C} \text{ and } \text{trend} \ge 0
 \end{cases}$$
 
 ### 4.3. Computer Organization & Architecture (COA) Register Bank
@@ -262,7 +275,7 @@ CREATE TABLE sensor_readings (
 );
 
 -- High-Performance Indices for Big-Data Downsampling
-CREATE INDEX idx_sensor_readings_query 
+CREATE INDEX idx_sensor_readings_query
 ON sensor_readings(sensor_id, recorded_at ASC);
 ```
 

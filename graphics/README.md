@@ -16,6 +16,7 @@ This is a **genuine OpenGL implementation** (NOT Swing/AWT) that renders a real-
 **Purpose:** Draw rectangular surfaces (containers, walls, floor) and container faces
 
 **Implementation in ColdFlow:**
+
 ```cpp
 // Draw cube faces using GL_QUADS
 glBegin(GL_QUADS);
@@ -28,17 +29,20 @@ glEnd();
 
 **Vertices Requirement:** Exactly 4 vertices per quad
 **Usage in ColdFlow:**
+
 - Storage zone boundaries are open wireframes drawn with `GL_LINES`
 - Warehouse floor
 - Container geometry
 - Wall boundaries
 
 **Zone Visualization:**
+
 ```
 FREEZER ZONE (Blue GL_LINES wireframe)
 CHILLER ZONE (Green GL_LINES wireframe)
 AMBIENT ZONE (Orange GL_LINES wireframe)
 ```
+
 The open boundaries keep shelves and containers visible.
 
 ---
@@ -48,6 +52,7 @@ The open boundaries keep shelves and containers visible.
 **Purpose:** Draw warehouse structure (shelves, racks, grid lines)
 
 **Implementation in ColdFlow:**
+
 ```cpp
 // Draw shelf structure using GL_LINES
 glBegin(GL_LINES);
@@ -63,12 +68,14 @@ glEnd();
 
 **Vertices Requirement:** Exactly 2 vertices per line
 **Usage in ColdFlow:**
+
 - Storage shelf structures (vertical and horizontal bars)
 - Floor grid (maintenance aid)
 - Temperature indicator poles
 - Warehouse structural lines
 
 **Shelf Structure Example:**
+
 ```
 Vertical bars (GL_LINES):
   (x, y, z) ─────────→ (x, y+h, z)
@@ -85,6 +92,7 @@ Horizontal bars (GL_LINES):
 **Purpose:** Draw temperature indicator bulbs (pyramid shape)
 
 **Implementation in ColdFlow:**
+
 ```cpp
 // Draw temperature indicator bulb using GL_TRIANGLES
 glBegin(GL_TRIANGLES);
@@ -96,10 +104,12 @@ glEnd();
 
 **Vertices Requirement:** Exactly 3 vertices per triangle
 **Usage in ColdFlow:**
+
 - Temperature indicator symbols
 - Visual status markers
 
 **Indicator Types:**
+
 ```
 RED TRIANGLE (too warm):    Color: (1.0, 0.0, 0.0)
 GREEN TRIANGLE (normal):    Color: (0.0, 1.0, 0.0)
@@ -147,35 +157,42 @@ Warehouse dimensions:
 ### 3D Transformations Applied
 
 #### 1. **Translation (Position)**
+
 ```cpp
 glTranslatef(x, y, z);  // Move zone to position
 ```
 
 **Applied to:**
+
 - Zone boxes: `glTranslatef(-6, 1, 0)` for Freezer
 - Shelves: `glTranslatef(-7.5f, 0, -1.5f)`
 - Containers: `glTranslatef(-6.5f, 0.5f, -0.5f)`
 
 #### 2. **Rotation (Viewer Interaction)**
+
 ```cpp
 glRotatef(rotationAngle, 0, 1, 0);  // Rotate around Y-axis
 ```
 
 **Effect:**
+
 - User can rotate view with LEFT/RIGHT arrow keys
 - Angle increases/decreases: `rotationAngle += 2.0f`
 - Allows viewing warehouse from all angles
 
 #### 3. **Scaling (Zoom)**
+
 ```cpp
 glScalef(1.0f/zoomLevel, 1.0f/zoomLevel, 1.0f/zoomLevel);
 ```
 
 **Effect:**
+
 - UP arrow: `zoomLevel *= 0.98f` (zoom in, smaller divisor)
 - DOWN arrow: `zoomLevel *= 1.02f` (zoom out, larger divisor)
 
 #### 4. **Camera Positioning**
+
 ```cpp
 gluLookAt(0, 8, 15,    // Camera position (elevated, back view)
           0, 2, 0,     // Look-at point (center of warehouse)
@@ -189,6 +206,7 @@ gluLookAt(0, 8, 15,    // Camera position (elevated, back view)
 ### Warehouse Components Rendered
 
 #### **Floor (GL_QUADS + GL_LINES)**
+
 ```
 ┌─────────────────────────────────┐
 │ GL_QUADS: Base floor surface   │
@@ -201,6 +219,7 @@ Color: Dark gray (0.3, 0.3, 0.35)
 ```
 
 #### **Walls (GL_QUADS)**
+
 ```
 Back Wall:  GL_QUADS from (Z = -12)
 Right Wall: GL_QUADS from (X = +12)
@@ -208,6 +227,7 @@ Color: Dark gray (0.2, 0.2, 0.25)
 ```
 
 #### **Freezer Zone (Left Side)**
+
 ```
 Position: X = -6, Y = 1, Z = 0
 Color: BLUE (0.0, 0.3, 1.0)
@@ -227,6 +247,7 @@ Label: FREEZER -18.5C
 ```
 
 #### **Chiller Zone (Center)**
+
 ```
 Position: X = 0, Y = 1, Z = 0
 Color: GREEN (0.0, 0.8, 0.2)
@@ -246,6 +267,7 @@ Label: CHILLER 4.2C
 ```
 
 #### **Ambient Zone (Right Side)**
+
 ```
 Position: X = 6, Y = 1, Z = 0
 Color: ORANGE (1.0, 0.5, 0.0)
@@ -269,6 +291,7 @@ Label: AMBIENT 24.8C
 ## Color Coding System
 
 ### Zone Colors (GL Color Assignment)
+
 ```
 FREEZER    → RGB (0.0, 0.3, 1.0) = Blue
 CHILLER    → RGB (0.0, 0.8, 0.2) = Green
@@ -278,6 +301,7 @@ glColor3f(r, g, b);  // Set color before drawing
 ```
 
 ### Temperature Status Indicators
+
 ```
 RED        → RGB (1.0, 0.0, 0.0) = TOO WARM (Δt > 2.0°C)
 GREEN      → RGB (0.0, 1.0, 0.0) = NORMAL (-2.0°C ≤ Δt ≤ 2.0°C)
@@ -290,6 +314,7 @@ else color = GREEN;
 ```
 
 ### Container Intensity Shading
+
 ```
 Intensity Factor: 0.85 to 0.90
 Purpose: Show container fill level or status variation
@@ -356,6 +381,7 @@ W           →  Raise camera angle toward a top-down view
 S           →  Lower camera angle toward ground level
 ESC         →  glfwSetWindowShouldClose()  // Exit application
 ```
+
 Resizing the window updates the viewport and projection aspect ratio.
 
 ### Real-Time Response
@@ -376,6 +402,7 @@ void handleInput() {
 ### Prerequisites
 
 **Windows:**
+
 ```
 - MinGW/MSVC compiler
 - GLFW library (libglfw3)
@@ -384,11 +411,13 @@ void handleInput() {
 ```
 
 **Linux:**
+
 ```
 sudo apt-get install libglfw3-dev libglm-dev
 ```
 
 **macOS:**
+
 ```
 brew install glfw3 glm
 ```
@@ -396,18 +425,21 @@ brew install glfw3 glm
 ### Build Instructions
 
 **Windows (MinGW):**
+
 ```bash
 cd graphics
 g++ -o ColdFlowOpenGL.exe ColdFlowOpenGL.cpp -lglfw3 -lopengl32 -lglu32 -lm
 ```
 
 **Linux:**
+
 ```bash
 cd graphics
 g++ -o ColdFlowOpenGL ColdFlowOpenGL.cpp -lglfw -lGL -lGLU -lm
 ```
 
 **macOS:**
+
 ```bash
 cd graphics
 g++ -o ColdFlowOpenGL ColdFlowOpenGL.cpp -lglfw -framework OpenGL -framework Cocoa
@@ -416,12 +448,14 @@ g++ -o ColdFlowOpenGL ColdFlowOpenGL.cpp -lglfw -framework OpenGL -framework Coc
 ### Run Application
 
 **Windows:**
+
 ```bash
 cd graphics
 ./ColdFlowOpenGL.exe
 ```
 
 **Linux/macOS:**
+
 ```bash
 cd graphics
 ./ColdFlowOpenGL
@@ -432,26 +466,31 @@ cd graphics
 ## Scene Features
 
 ### ✓ Three Distinct Zones
+
 - **Freezer:** Blue, -20°C storage
 - **Chiller:** Green, 4°C storage
 - **Ambient:** Orange, 25°C storage
 
 ### ✓ Geometric Primitives
+
 - **GL_QUADS:** Container faces, walls, floor
 - **GL_LINES:** Open zone boundaries, shelving structures, floor grid
 - **GL_TRIANGLES:** Temperature indicators
 
 ### ✓ Visual Status Display
+
 - Temperature indicators and labels (demo values are currently hard-coded)
 - Color-coded status (Red/Green/Blue)
 - Zone placards showing current and target temperature
 
 ### ✓ Interactive Controls
+
 - Free rotation around warehouse
 - Zoom in/out for detail inspection
 - Smooth real-time rendering
 
 ### ✓ Realistic Rendering
+
 - 3D perspective camera
 - Depth testing for occlusion
 - Zone contents visible through open wireframe boundaries
@@ -509,13 +548,16 @@ glfwSwapBuffers(window);
 This OpenGL C++ implementation covers the full academic graphics curriculum:
 
 ### 1. CO1 & CO3: 3D Scene Modeling & Arithmetic HUD
+
 - Fixed-function OpenGL pipeline with primitives (`GL_QUADS`, `GL_LINES`, `GL_TRIANGLES`).
 - FreeGLUT bitmap character rendering displaying zone telemetry, selected zone, and 64-bit binary arithmetic.
 
 ### 2. CO2: Geometric Transformations
+
 - Interactive Translation (`W/S/A/D`), Rotation (`Q/E`, Arrow Keys), and Scaling (`+/-`).
 
 ### 3. CO4: Projections & Multi-View Rendering
+
 - **Keyboard Hotkeys:**
   - `P` : 3D Perspective Projection (`gluPerspective(45.0, aspect, 1.0, 100.0)`)
   - `T` : Orthographic Top View (`glOrtho(-8*aspect, 8*aspect, -8, 8, -30, 30)` looking straight down)
@@ -523,11 +565,13 @@ This OpenGL C++ implementation covers the full academic graphics curriculum:
 - HUD explicitly displays active projection mode.
 
 ### 4. CO5: Cohen-Sutherland 2D Line Clipping
+
 - Toggleable (`C` key) warehouse floor-plan minimap overlay.
 - Full 4-bit region outcode algorithm (`INSIDE=0000`, `LEFT=0001`, `RIGHT=0010`, `BOTTOM=0100`, `TOP=1000`).
 - Aisle/boundary lines clipped dynamically against a selectable rectangular window: rejected segments in faint red, accepted interior segments rendered in bright green.
 
 ### 5. CO6: Procedural OpenGL 2D Textures
+
 - Procedural memory-generated 2D textures:
   - **Concrete Floor:** 64x64 polished gray concrete tile with dark expansion joint grid.
   - **Wooden Carton/Crate:** 64x64 wood-grain texture with cross-bracing and timber planks.
@@ -538,18 +582,21 @@ This OpenGL C++ implementation covers the full academic graphics curriculum:
 ## Compilation & Execution
 
 ### Windows (MinGW / MSYS2)
+
 ```bash
 g++ -std=c++20 -Wall -Wextra -pedantic "graphics/Computer Graphics 3D CO3.cpp" -lfreeglut -lopengl32 -lglu32 -o graphics_demo.exe
 ./graphics_demo.exe
 ```
 
 ### macOS (Clang / Native Frameworks)
+
 ```bash
 clang++ -std=c++20 -Wall -Wextra -pedantic "graphics/Computer Graphics 3D CO3.cpp" -framework OpenGL -framework GLUT -o graphics_demo
 ./graphics_demo
 ```
 
 ### Linux (GCC / FreeGLUT)
+
 ```bash
 g++ -std=c++20 -Wall -Wextra -pedantic "graphics/Computer Graphics 3D CO3.cpp" -lglut -lGL -lGLU -o graphics_demo
 ./graphics_demo
@@ -594,8 +641,8 @@ g++ -std=c++20 -Wall -Wextra -pedantic "graphics/Computer Graphics 3D CO3.cpp" -
 ## References
 
 - OpenGL 1.4 Specification
-- GLFW Documentation: https://www.glfw.org/
-- GLM Math Library: https://glm.g-truc.net/
+- GLFW Documentation: <https://www.glfw.org/>
+- GLM Math Library: <https://glm.g-truc.net/>
 - ColdFlow Temperature Control Architecture
 
 ---
@@ -603,6 +650,7 @@ g++ -std=c++20 -Wall -Wextra -pedantic "graphics/Computer Graphics 3D CO3.cpp" -
 ## Notes
 
 This is a **complete, real OpenGL implementation** suitable for:
+
 - Graphics coursework demonstration
 - 3D warehouse visualization
 - Educational reference for OpenGL primitives

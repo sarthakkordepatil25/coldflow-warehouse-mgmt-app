@@ -1,4 +1,5 @@
 # ColdFlow: Warehouse Management Unified Industrial Platform
+
 ### Autonomous Cold-Chain Storage, 3D Digital Twin (CG CO1-CO6), Full DSA Studio (CO1-CO5), COA Pipeline Simulator (CO1-CO4), & Big-Data IoT Analytics
 
 [![Java 21](https://img.shields.io/badge/Java-21%20LTS-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
@@ -13,6 +14,7 @@
 ## ❄️ Overview
 
 **ColdFlow Warehouse Management** is a production-ready, unified industrial web platform that integrates all four core computer science disciplines into one cohesive, hardware-accelerated system:
+
 1. **3D Digital Twin & Advanced CG Studio (CG CO1–CO6):** Fixed-function and WebGL 3D rendering with teardrop racks, Euro-pallets, procedural carton barcode labels, sub-zero cold vapor particle emitters, autonomous AGV forklift with waypoint path ribbon, multi-camera views (Perspective, Ortho Top, Ortho Front), interactive 2D Cohen-Sutherland line clipping minimap, and a **Real-Time Dynamic Thermal Heatmap Gradient Mode** (Deep Blue &rarr; Cyan &rarr; Emerald &rarr; Amber &rarr; Crimson) driven by live zone error ($R_2$).
 2. **Inventory & DSA Operations (DSA CO1–CO5):** Interactive Circular Buffer (`SensorReading[10]`), Singly/Doubly/Circular Linked Lists, Custom Dispatch Stack (LIFO) with **Undo Last Dispatch**, FIFO Alert Queue, FEFO Priority Queue (Min-Heap), **Interactive Algorithm Step Animator** (Binary Search pointers, Heap Sift swaps, Hash Table Chaining), an **Empirical Big-O Benchmark Engine** ($N=100, 1000, 10000$), and a 16-bucket Hash Table with separate chaining.
 3. **COA Hardware & Pipeline Monitor (COA CO1–CO4):** Live 80386 32-bit CPU registers (`EAX`, `EBX`, `ECX`, `EDX`, `ESI`, `EFLAGS`), 64-bit ALU & shift-and-add hardware multiplication simulator, and an interactive **5-Stage Instruction Pipeline Stepper** (`IF` &rarr; `ID` &rarr; `EX` &rarr; `MEM` &rarr; `WB`) with **EX-to-EX Data Forwarding Toggle** (visually comparing 0-stall bypass vs. 2-cycle RAW bubble stalls) and Hardwired vs. Microprogrammed control signals.
@@ -66,23 +68,29 @@ flowchart TD
 ## 🚀 Key Technical Innovations
 
 ### 1. One-Click Native Desktop Window
+
 ColdFlow launches with a single click via `Run-ColdFlow.bat`. A native process supervisor compiles source code, verifies cloud database connectivity, starts the backend on `127.0.0.1:8080`, and launches a borderless, dedicated window via Edge App Mode. When closed, it performs a graceful shutdown with **zero orphaned background processes**.
 
 ### 2. Dual-Track C++20 Thermal Engine & Parity Twin
+
 - **Native C++ Engine (`ColdFlowEngine.exe`):** Compiles natively and runs via IPC pipes, maintaining rolling 10-sample circular buffers, calculating thermal error deltas, and evaluating hysteresis.
 - **Java Algorithmic Twin (`ColdFlowEngineTwin.java`):** An algorithmic duplicate providing identical mathematical output if host security policies (such as AppLocker/WDAC) block native execution.
 - **Parity Test Harness:** An 18/18 automated test suite verifies 100% output equivalence between Java and C++.
 
 ### 3. $O(1)$ Indexed FEFO Priority Min-Heap
+
 Perishable goods are dispatched strictly in First-Expired-First-Out order. The custom `FEFOHeap` pairs a binary min-heap with a hash map of batch IDs:
+
 - **$O(1)$** peek for earliest-expiring batch.
 - **$O(\log n)$** insert and dispatch.
 - **$O(1)$** direct batch lookup for real-time 3D raycasting and pallet selection.
 
 ### 4. Big-Data IoT Downsampling (1.41 Million Records)
+
 The warehouse includes nine IoT sensors (`SENSOR01`–`SENSOR09`) with **1,411,515 historical readings**. Rather than overloading client memory, ColdFlow uses PostgreSQL time-bucketing (`date_trunc('hour')`) to aggregate 156,000 points per sensor into 200 data points in **242 ms** (~24 KB payload), plotted live via dynamic SVG time-series charts.
 
 ### 5. Interactive Industrial 3D Visuals & AGV Automation
+
 - Heavy-duty steel teardrop pallet racks with orange load beams and yellow safety uprights.
 - Euro-pallets with realistic wooden deckboards and procedural shipping carton labels showing live batch metadata.
 - Spinning overhead evaporator fan blades that accelerate when compressors activate.
@@ -94,16 +102,21 @@ The warehouse includes nine IoT sensors (`SENSOR01`–`SENSOR09`) with **1,411,5
 ## 🕹️ Quick Start Guide
 
 ### Prerequisites
+
 - **Operating System:** Windows 10 or Windows 11 (64-bit).
 - **Java:** JDK 21 LTS or higher (`javac` and `java` in your `PATH`).
 - **Browser:** Microsoft Edge (built into Windows).
 
 ### Launching ColdFlow
+
 Simply double-click the master launcher in the project root:
+
 ```cmd
 Run-ColdFlow.bat
 ```
+
 *Or via PowerShell:*
+
 ```powershell
 .\Run-ColdFlow.ps1
 ```
@@ -123,6 +136,7 @@ ColdFlow includes an extensive automated verification pipeline:
 | **`ColdFlowStage6IntegrationTest`** | End-to-end integration: JWT auth/RBAC, Health, Overview, Zones, Registers, Inbound intake, Optimistic locking, Deletion, FEFO dispatch, C++ cycles, 1.41M sensor downsampling, anomaly detection, reports, and heartbeat | **42/42 Passed (offline fallback mode)** |
 
 To run the full Stage 6 integration test suite:
+
 ```powershell
 javac -cp "Java\lib\*" -d Java\bin Java\src\coldflow\**\*.java Java\test\coldflow\*.java
 java -cp "Java\bin;Java\lib\*" coldflow.ColdFlowStage6IntegrationTest
@@ -215,6 +229,7 @@ See [PROJECT_AUDIT.md](PROJECT_AUDIT.md), [DEPLOYMENT.md](DEPLOYMENT.md), and [C
 ## 👥 Contributors & Academic Foundation
 
 Developed as an integrated multidisciplinary project combining:
+
 - **Software Engineering & Distributed Systems:** Multi-tier architecture, Virtual Threads, REST APIs, JDBC SSL pooler.
 - **Data Structures & Algorithms:** Min-Heap with dual index hash map ($O(1)$ peek, $O(\log n)$ updates).
 - **Systems & Hardware Architecture (COA):** C++20 sliding windows, IPC pipes, simulated Register Bank ($R_0$–$R_4$) and ALU energy computing.

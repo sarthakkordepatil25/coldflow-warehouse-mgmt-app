@@ -1,6 +1,7 @@
 # ColdFlow DSA Module: CO3, CO4, and CO5
 
 This module contains modular, production-ready C++20 implementations of warehouse inventory logic covering:
+
 - **CO3:** FIFO Alert Queue, FEFO Priority Queue (Min-Heap), and **Custom Dispatch Stack** with **Undo Last Dispatch**
 - **CO4:** Linear Search, Binary Search, and Multi-Key Sorting (by Expiry Date, Quantity, and Product ID)
 - **CO5:** Custom Hash Table with polynomial rolling hash and separate chaining collision resolution
@@ -51,7 +52,8 @@ g++ -std=c++20 -Wall -Wextra -pedantic \
 ./coldflow_co3_co4
 ```
 
-### Features Demonstrated:
+### Features Demonstrated
+
 1. **FIFO Alert Queue:** Enqueue and dequeue of warehouse emergency alerts.
 2. **FEFO Priority Queue:** Earliest-expiry-first batch dispatching.
 3. **Custom Dispatch Stack (LIFO):** Pushes dispatched batches to history stack and executes `undoLast(inventory)` to restore batches back into stock.
@@ -74,7 +76,8 @@ g++ -std=c++20 -Wall -Wextra -pedantic \
 ./inventory_hash_demo
 ```
 
-### Features Demonstrated:
+### Features Demonstrated
+
 1. **Polynomial Rolling Hash:** Modulo hash function $h = (\sum c_i \times 31^{k-1-i}) \pmod N$.
 2. **Separate Chaining Collision Resolution:** Linked bucket chains handling duplicate hash slots.
 3. **O(1) Average Lookup:** Instant search by `batchId` and by `productId`.
@@ -86,7 +89,7 @@ g++ -std=c++20 -Wall -Wextra -pedantic \
 ## Time & Space Complexities
 
 | Data Structure / Algorithm | Operation | Average Time | Worst Case Time | Space |
-|----------------------------|-----------|--------------|-----------------|-------|
+| ---------------------------- | ----------- | -------------- | ----------------- | ------- |
 | `AlertQueue` (FIFO) | Enqueue / Dequeue | $O(1)$ | $O(1)$ | $O(n)$ |
 | `FEFOPriorityQueue` (Min-Heap) | Push / Pop | $O(\log n)$ | $O(\log n)$ | $O(n)$ |
 | `DispatchStack` (Linked LIFO) | Push / Pop / Undo | $O(1)$ | $O(1)$ | $O(n)$ |

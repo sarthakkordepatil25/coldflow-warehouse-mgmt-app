@@ -33,26 +33,36 @@ This directory (`Academic_CO_Structure/`) organizes every source artifact by **C
 ## Compile & Run Commands
 
 ### 1. Unified Full-Stack Application (Java 21 + Three.js + C++20)
+
 - **macOS / Linux:**
+
   ```bash
   ./run-mac.sh
   ```
+
 - **Windows:**
+
   ```powershell
   .\Run-ColdFlow.ps1
   # or double-click Run-ColdFlow.bat
   ```
 
 ### 2. Standalone C++20 Modules (`g++ -std=c++20 -Wall -Wextra -pedantic`)
+
 - **CO1 Circular Array Engine:**
+
   ```bash
   g++ -std=c++20 -Wall -Wextra -pedantic Academic_CO_Structure/CO1/cpp/ColdFlowEngine.cpp -o /tmp/co1_engine && /tmp/co1_engine
   ```
+
 - **CO2 Linked Lists Integration:**
+
   ```bash
   g++ -std=c++20 -Wall -Wextra -pedantic Academic_CO_Structure/CO2/cpp/CO2_Integration.cpp -o /tmp/co2_lists && /tmp/co2_lists
   ```
+
 - **CO3 & CO4 Stack, Queues, Search & Sort Driver:**
+
   ```bash
   g++ -std=c++20 -Wall -Wextra -pedantic \
     -IAcademic_CO_Structure/CO3/cpp -IAcademic_CO_Structure/CO4/cpp \
@@ -65,15 +75,21 @@ This directory (`Academic_CO_Structure/`) organizes every source artifact by **C
     Academic_CO_Structure/CO4/cpp/SortInventory.cpp \
     -o /tmp/co3_co4_dsa && /tmp/co3_co4_dsa
   ```
+
 - **CO4 COA 5-Stage Pipeline Simulator:**
+
   ```bash
   g++ -std=c++20 -Wall -Wextra -pedantic Academic_CO_Structure/CO4/coa/COA_CO4_Control_Pipeline.cpp -o /tmp/coa_co4_pipeline && /tmp/coa_co4_pipeline
   ```
+
 - **CO5 Custom Hash Table:**
+
   ```bash
   g++ -std=c++20 -Wall -Wextra -pedantic Academic_CO_Structure/CO5/cpp/CO5_HashTable_Inventory.cpp -o /tmp/co5_hash && /tmp/co5_hash
   ```
+
 - **Computer Graphics OpenGL/GLUT Modules (macOS):**
+
   ```bash
   g++ -std=c++20 -Wall -Wextra -pedantic -Wno-deprecated-declarations Academic_CO_Structure/CO2/cg/CO2_Transformations.cpp -framework OpenGL -framework GLUT -o /tmp/cg_co2
   g++ -std=c++20 -Wall -Wextra -pedantic -Wno-deprecated-declarations Academic_CO_Structure/CO3/cg/CO3_3DObjects.cpp -framework OpenGL -framework GLUT -o /tmp/cg_co3

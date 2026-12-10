@@ -3,6 +3,7 @@
 ## [3.0.0] - 2026-12-10
 
 ### Added
+
 - **Project Audit (`PROJECT_AUDIT.md`):** Complete architectural inventory across Java backend, C++ engine, Three.js twin, COA/DSA modules, and PostgreSQL schema.
 - **Security & Auth (`ConfigManager`, `AuthManager`, `OperationsRepository`):**
   - Removed hardcoded database credentials from source/scripts in favor of `.env` + environment variables (`.env.example` template added).
@@ -20,6 +21,7 @@
   - Multi-stage `Dockerfile`, `.dockerignore`, and `DEPLOYMENT.md` deployment documentation.
 
 ### Fixed
+
 - Compact single-line SSE JSON serialization (`sseGson`) preventing malformed `EventSource` JSON chunks on multi-line telemetry frames.
 - Full `1,411,515`-row CSV sensor parsing fix in `SensorDatasetRepository` using `split(";", -1)` when trailing humidity fields are empty.
 - Mobile header spacing and 3D HUD overlay wrapping on `390px` viewports.
