@@ -1,0 +1,27 @@
+{
+  "name": "coldflow-universal",
+  "version": "3.0.0",
+  "description": "ColdFlow Digital Twin & Cold Storage Warehouse Management System - Universal Cross-Platform Workspace",
+  "private": true,
+  "scripts": {
+    "sync:web": "node scripts/sync-web.mjs",
+    "cap:sync": "node scripts/sync-web.mjs && npx cap sync",
+    "cap:android": "node scripts/sync-web.mjs && npx cap sync android",
+    "cap:ios": "node scripts/sync-web.mjs && npx cap sync ios",
+    "verify:web": "node --check web/twin/js/platformBridge.js && node --check web/twin/js/offlineSync.js && node --check web/twin/js/warehouse3D.js && node --check web/twin/js/twinController.js"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/local-notifications": "^6.1.2",
+    "@capacitor/network": "^6.0.3",
+    "@capacitor/push-notifications": "^6.0.3",
+    "@capacitor/splash-screen": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}

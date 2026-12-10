@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"path": ".."
+		}
+	],
+	"settings": {
+		"java.project.referencedLibraries": [
+			"C:\\Users\\sarth\\Downloads\\ColdFlow-Digital-Twin-main final\\ColdFlow Warehouse Management System\\ColdFlow-Digital-Twin-main\\Java\\lib\\*.jar"
+		]
+	}
+}

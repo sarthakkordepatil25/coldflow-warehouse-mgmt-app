@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ColdFlow | Smart Cold-Chain Digital Twin &amp; WMS</title>
+
+  <!-- PWA & Mobile Native Metadata -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#0b111e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ColdFlow">
+
+  <link rel="stylesheet" href="css/twin.css">
+
+  <!-- Local Three.js & OrbitControls + Universal App Modules -->
+  <script src="js/three.min.js"></script>
+  <script src="js/OrbitControls.js"></script>
+  <script src="js/warehouse3D.js"></script>
+  <script src="js/platformBridge.js"></script>
+  <script src="js/offlineSync.js"></script>
+  <script src="js/twinController.js"></script>
+</head>
+<body>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+  <!-- Universal App Shell -->
+  <div class="app-shell">
+
+    <!-- Left Desktop Sidebar / Mobile Drawer -->
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <div class="brand-section">
+          <img src="icons/icon.svg" alt="ColdFlow" class="brand-logo-img">
+          <div>
+            <div class="brand-title">COLD<span>Flow</span></div>
+            <div class="brand-subtitle">Industrial Twin WMS</div>
+          </div>
+        </div>
+        <button id="btn-close-sidebar" class="icon-btn mobile-only" type="button" aria-label="Close navigation">✕</button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav-list">
+        <button class="nav-item active" data-tab="overview">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Overview</span>
+        </button>
+        <button class="nav-item" data-tab="studio">
+          <span class="nav-icon">🧊</span>
+          <span class="nav-label">Digital Twin</span>
+        </button>
+        <button class="nav-item" data-tab="monitoring">
+          <span class="nav-icon">📡</span>
+          <span class="nav-label">Live Monitoring</span>
+        </button>
+        <button class="nav-item" data-tab="inventory">
+          <span class="nav-icon">📦</span>
+          <span class="nav-label">Inventory Management</span>
+          <span id="nav-badge-batches" class="nav-pill">0</span>
+        </button>
+        <button class="nav-item" data-tab="zones">
+          <span class="nav-icon">❄️</span>
+          <span class="nav-label">Warehouse Zones</span>
+        </button>
+        <button class="nav-item" data-tab="analytics">
+          <span class="nav-icon">📈</span>
+          <span class="nav-label">Temperature Analytics</span>
+        </button>
+        <button class="nav-item" data-tab="anomalies">
+          <span class="nav-icon">🚨</span>
+          <span class="nav-label">Anomaly Detection</span>
+          <span id="nav-badge-alerts" class="nav-pill danger" style="display:none;">0</span>
+        </button>
+        <button class="nav-item" data-tab="dispatch">
+          <span class="nav-icon">🚜</span>
+          <span class="nav-label">Dispatch Management</span>
+        </button>
+        <button class="nav-item" data-tab="reports">
+          <span class="nav-icon">📑</span>
+          <span class="nav-label">Reports &amp; Analytics</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-quick-actions">
+          <button id="btn-sidebar-add-batch" class="btn btn-primary btn-full" type="button">+ Inbound Batch</button>
+          <button id="btn-sidebar-dispatch" class="btn btn-amber btn-full" type="button">⚡ Dispatch FEFO</button>
+        </div>
+        <div class="sidebar-meta">
+          <div class="meta-row">
+            <span>Platform</span>
+            <strong id="platform-runtime-badge">WEB</strong>
+          </div>
+          <div class="meta-row">
+            <span>C++ Engine</span>
+            <strong id="cpp-engine-label" class="text-cyan">NATIVE_CPP</strong>
+          </div>
+          <div class="meta-row">
+            <span>Last Sync</span>
+            <strong id="sidebar-last-sync">--</strong>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Right Column -->
+    <div class="app-main">
+
+      <!-- Top Header Bar -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button id="btn-mobile-menu" class="icon-btn mobile-only" type="button" aria-label="Open menu">☰</button>
+          <div class="page-heading">
+            <h1 id="active-page-title">Operations Overview</h1>
+            <span id="active-page-subtitle" class="page-subtitle-text">Unified Cold-Chain Telemetry &amp; FEFO Control</span>
+          </div>
+        </div>
+
+        <div class="top-bar-right">
+          <div id="conn-status-pill" class="status-pill" title="Live Connection Status">
+            <span id="conn-status-dot" class="status-dot"></span>
+            <span id="conn-status-label">Connecting...</span>
+          </div>
+          <div class="status-pill desktop-only" title="Database Persistence Status">
+            <span id="db-status-dot" class="status-dot"></span>
+            <span id="db-status-label">DB: Checking</span>
+          </div>
+          <button id="btn-sync-queue-pill" class="status-pill clickable" style="display:none; border-color:rgba(245,158,11,0.5); color:var(--amber);" type="button" title="Pending offline changes">
+            <span>🔄</span>
+            <span id="sync-queue-count-label">0 queued</span>
+          </button>
+          <button id="btn-install-app" class="btn btn-secondary btn-sm" style="display:none;" type="button">⬇ Install App</button>
+          <button id="btn-alert-center" class="btn btn-secondary btn-sm" type="button" title="Enterprise Alert Center">
+            <span>🔔</span>
+            <span class="desktop-only">Alerts</span>
+            <span id="alert-unread-badge" class="badge-count" style="display:none;">0</span>
+          </button>
+          <div id="user-account-chip" class="user-chip" style="display:none;">
+            <span id="user-chip-name">--</span>
+            <span id="user-chip-role" class="role-badge">VIEWER</span>
+            <button id="btn-logout-chip" class="icon-btn-mini" type="button" title="Sign Out">⏻</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Offline / Fallback Banner -->
+      <div id="global-status-banner" class="global-banner" style="display:none;">
+        <span id="global-banner-text">Offline mode active — displaying last synchronized snapshot. Safe mutations will queue for sync.</span>
+        <button id="btn-banner-sync" class="btn btn-amber btn-xs" type="button">Sync Now</button>
+      </div>
+
+      <!-- Workspace Views Container -->
+      <main class="workspace-content">
+
+        <!-- =================================================================== -->
+        <!-- 1. OVERVIEW                                                         -->
+        <!-- =================================================================== -->
+        <section id="view-overview" class="workspace-view active">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Facility Operational Overview</h2>
+                <p class="section-subtitle">Real-time warehouse KPIs backed strictly by live backend state and verified database records.</p>
+              </div>
+              <div class="action-bar-group">
+                <span id="overview-provenance-pill" class="provenance-badge simulation">TWIN SIMULATION</span>
+                <button id="btn-overview-refresh" class="btn btn-secondary" type="button">⟳ Refresh</button>
+                <button id="btn-overview-twin" class="btn btn-primary" type="button">🧊 Open 3D Twin</button>
+              </div>
+            </div>
+
+            <!-- Verified KPI Grid -->
+            <div class="kpi-grid">
+              <div class="kpi-card cyan">
+                <div class="kpi-label">Total Inventory</div>
+                <div class="kpi-value" id="ov-total-units">--</div>
+                <div class="kpi-sub"><span id="ov-total-batches">--</span> active batches</div>
+              </div>
+              <div class="kpi-card emerald">
+                <div class="kpi-label">Active Warehouse Zones</div>
+                <div class="kpi-value" id="ov-zones-safe">-- / 3</div>
+                <div class="kpi-sub" id="ov-compressors-active">0 compressors running</div>
+              </div>
+              <div class="kpi-card rose">
+                <div class="kpi-label">Active Alerts</div>
+                <div class="kpi-value" id="ov-unread-alerts">--</div>
+                <div class="kpi-sub"><span id="ov-zone-alerts">0</span> thermal · <span id="ov-low-stock">0</span> low stock</div>
+              </div>
+              <div class="kpi-card amber">
+                <div class="kpi-label">Nearing Expiry (&le; 7d)</div>
+                <div class="kpi-value" id="ov-expiring-soon">--</div>
+                <div class="kpi-sub"><span id="ov-expired-count">0</span> already expired</div>
+              </div>
+              <div class="kpi-card purple">
+                <div class="kpi-label">Dispatch &amp; Stack</div>
+                <div class="kpi-value" id="ov-dispatch-count">--</div>
+                <div class="kpi-sub">Undo stack depth: <strong id="ov-stack-depth">0</strong></div>
+              </div>
+              <div class="kpi-card blue">
+                <div class="kpi-label">IoT Sensor Dataset</div>
+                <div class="kpi-value" id="ov-sensor-records">--</div>
+                <div class="kpi-sub" id="ov-sensor-source">9 nodes · checking source</div>
+              </div>
+              <div class="kpi-card slate">
+                <div class="kpi-label">Power &amp; Tariff</div>
+                <div class="kpi-value" id="ov-energy-kwh">-- kWh</div>
+                <div class="kpi-sub" id="ov-energy-cost">₹0.00 est. cost</div>
+              </div>
+              <div class="kpi-card emerald">
+                <div class="kpi-label">System Health</div>
+                <div class="kpi-value" id="ov-system-health">ONLINE</div>
+                <div class="kpi-sub" id="ov-engine-summary">C++ &amp; DB status</div>
+              </div>
+            </div>
+
+            <!-- Live Zone Snapshot Cards -->
+            <div class="zone-summary-row">
+              <div id="ov-card-freezer" class="zone-card freezer" data-zone-jump="Freezer">
+                <div class="zone-card-icon">❄</div>
+                <div class="zone-card-body">
+                  <div class="zone-card-title">Freezer Zone <span class="provenance-mini" id="ov-src-freezer">SIM</span></div>
+                  <div class="zone-card-target">Target: <span id="ov-fz-target">-20.0 °C</span></div>
+                  <div class="zone-card-current"><span id="ov-fz-temp" class="val-freezer">--</span></div>
+                  <div class="zone-card-status">STATUS: <span id="ov-fz-status" class="status-normal">--</span> · <span id="ov-fz-cap">0/1000</span></div>
+                </div>
+              </div>
+              <div id="ov-card-chiller" class="zone-card chiller" data-zone-jump="Chiller">
+                <div class="zone-card-icon">🌀</div>
+                <div class="zone-card-body">
+                  <div class="zone-card-title">Chiller Zone <span class="provenance-mini" id="ov-src-chiller">SIM</span></div>
+                  <div class="zone-card-target">Target: <span id="ov-ch-target">4.0 °C</span></div>
+                  <div class="zone-card-current"><span id="ov-ch-temp" class="val-chiller">--</span></div>
+                  <div class="zone-card-status">STATUS: <span id="ov-ch-status" class="status-normal">--</span> · <span id="ov-ch-cap">0/1000</span></div>
+                </div>
+              </div>
+              <div id="ov-card-ambient" class="zone-card ambient" data-zone-jump="Ambient">
+                <div class="zone-card-icon">🌡</div>
+                <div class="zone-card-body">
+                  <div class="zone-card-title">Ambient Zone <span class="provenance-mini" id="ov-src-ambient">SIM</span></div>
+                  <div class="zone-card-target">Target: <span id="ov-am-target">25.0 °C</span></div>
+                  <div class="zone-card-current"><span id="ov-am-temp" class="val-ambient">--</span></div>
+                  <div class="zone-card-status">STATUS: <span id="ov-am-status" class="status-normal">--</span> · <span id="ov-am-cap">0/1000</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Next FEFO Priority & Live Alerts Preview -->
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">⚡ Next FEFO Priority Dispatch</span>
+                  <button id="btn-ov-dispatch-next" class="btn btn-amber btn-sm" type="button">Dispatch Now</button>
+                </div>
+                <div id="ov-next-fefo-box" class="fefo-highlight-box">Loading FEFO priority queue...</div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">🔔 Active Operational Alerts</span>
+                  <button class="btn btn-secondary btn-sm" type="button" onclick="window.controller.switchTab('anomalies')">View All</button>
+                </div>
+                <div id="ov-alerts-preview" class="compact-list">Loading alerts...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 2. DIGITAL TWIN (3D WAREHOUSE)                                      -->
+        <!-- =================================================================== -->
+        <section id="view-studio" class="workspace-view">
+          <div class="studio-layout">
+            <!-- Operations Command Ribbon -->
+            <div class="command-ribbon">
+              <div class="ribbon-group">
+                <button id="btn-add-batch" class="btn btn-primary btn-sm" type="button">+ Inbound Batch</button>
+                <button id="btn-dispatch-fefo" class="btn btn-amber btn-sm" type="button">⚡ Dispatch FEFO</button>
+                <button id="btn-undo-dispatch" class="btn btn-secondary btn-sm" style="border-color:rgba(245,158,11,0.5); color:var(--amber);" type="button">↩ Undo (<span id="stack-depth-badge">0</span>)</button>
+                <button id="btn-view-inventory" class="btn btn-secondary btn-sm" type="button">📋 Batches (<span id="batch-count-badge">0</span>)</button>
+              </div>
+              <div class="ribbon-group">
+                <button id="btn-cycle-sim" class="btn btn-secondary btn-sm" type="button">⟳ Run Cycle</button>
+                <select id="twin-quality-select" class="form-select form-select-sm" title="3D Rendering Quality">
+                  <option value="auto">3D Quality: Auto</option>
+                  <option value="high">3D Quality: High (Desktop)</option>
+                  <option value="balanced">3D Quality: Balanced</option>
+                  <option value="eco">3D Quality: Eco (Mobile)</option>
+                </select>
+                <button id="btn-toggle-heatmap" class="btn btn-secondary btn-sm" style="border-color:var(--cyan); color:var(--cyan);" type="button">🌡 Heatmap</button>
+                <button id="btn-open-cg-panel" class="btn btn-secondary btn-sm" type="button">⚙ CG Studio</button>
+              </div>
+            </div>
+
+            <!-- Top 3 Zone Telemetry Cards -->
+            <div class="zone-summary-row">
+              <div id="card-freezer" class="zone-card freezer" onclick="window.controller.openZoneInspector('Freezer')">
+                <div class="zone-card-icon">❄</div>
+                <div class="zone-card-body">
+                  <div class="zone-card-title">Freezer</div>
+                  <div class="zone-card-target">Target: <span id="telemetry-freezer-target">-20.0 °C</span></div>
+                  <div class="zone-card-current">Current: <span id="telemetry-freezer-current" class="val-freezer">--</span></div>
+                  <div class="zone-card-status">STATUS: <span id="telemetry-freezer-status" class="status-normal">--</span></div>
+                  <div class="cap-meter-wrap">
+                    <div class="cap-meter-labels"><span>Capacity</span><span id="telemetry-freezer-cap-text">0/1000 (0%)</span></div>
+                    <div class="cap-meter-track"><div id="telemetry-freezer-cap-bar" class="cap-meter-fill" style="width:0%; background:#38bdf8;"></div></div>
+                  </div>
+                </div>
+                <button class="btn-breach-mini" type="button" onclick="event.stopPropagation(); window.controller.simulateBreach('Freezer')">⚠️ Breach</button>
+              </div>
+
+              <div id="card-chiller" class="zone-card chiller" onclick="window.controller.openZoneInspector('Chiller')">
+                <div class="zone-card-icon">🌀</div>
+                <div class="zone-card-body">
+                  <div class="zone-card-title">Chiller</div>
+                  <div class="zone-card-target">Target: <span id="telemetry-chiller-target">4.0 °C</span></div>
+                  <div class="zone-card-current">Current: <span id="telemetry-chiller-current" class="val-chiller">--</span></div>
+                  <div class="zone-card-status">STATUS: <span id="telemetry-chiller-status" class="status-normal">--</span></div>
+                  <div class="cap-meter-wrap">
+                    <div class="cap-meter-labels"><span>Capacity</span><span id="telemetry-chiller-cap-text">0/1000 (0%)</span></div>
+                    <div class="cap-meter-track"><div id="telemetry-chiller-cap-bar" class="cap-meter-fill" style="width:0%; background:#10b981;"></div></div>
+                  </div>
+                </div>
+                <button class="btn-breach-mini" type="button" onclick="event.stopPropagation(); window.controller.simulateBreach('Chiller')">⚠️ Breach</button>
+              </div>
+
+              <div id="card-ambient" class="zone-card ambient" onclick="window.controller.openZoneInspector('Ambient')">
+                <div class="zone-card-icon">🌡</div>
+                <div class="zone-card-body">
+                  <div class="zone-card-title">Ambient</div>
+                  <div class="zone-card-target">Target: <span id="telemetry-ambient-target">25.0 °C</span></div>
+                  <div class="zone-card-current">Current: <span id="telemetry-ambient-current" class="val-ambient">--</span></div>
+                  <div class="zone-card-status">STATUS: <span id="telemetry-ambient-status" class="status-normal">--</span></div>
+                  <div class="cap-meter-wrap">
+                    <div class="cap-meter-labels"><span>Capacity</span><span id="telemetry-ambient-cap-text">0/1000 (0%)</span></div>
+                    <div class="cap-meter-track"><div id="telemetry-ambient-cap-bar" class="cap-meter-fill" style="width:0%; background:#f43f5e;"></div></div>
+                  </div>
+                </div>
+                <button class="btn-breach-mini" type="button" onclick="event.stopPropagation(); window.controller.simulateBreach('Ambient')">⚠️ Breach</button>
+              </div>
+            </div>
+
+            <!-- Interactive 3D Canvas Viewport -->
+            <div class="warehouse-viz-container">
+              <div class="viz-header">
+                <div class="viz-title">
+                  <span>📦</span> 3D Warehouse Digital Twin
+                  <span id="twin-source-badge" class="provenance-badge simulation">TWIN SIMULATION</span>
+                </div>
+                <div class="viz-header-actions">
+                  <span class="touch-hint">Drag/1-Finger Orbit · Scroll/Pinch Zoom · Tap Pallet/Sensor</span>
+                </div>
+              </div>
+
+              <div id="warehouse-viewport" class="warehouse-canvas-box">
+                <div class="viz-legend">
+                  <div class="legend-item"><span class="legend-box freezer-box"></span> Freezer (-20°C)</div>
+                  <div class="legend-item"><span class="legend-box chiller-box"></span> Chiller (4°C)</div>
+                  <div class="legend-item"><span class="legend-box ambient-box"></span> Ambient (25°C)</div>
+                  <div class="legend-item"><span class="legend-icon">🚜</span> AGV Forklift</div>
+                </div>
+
+                <nav class="camera-controls-embedded" aria-label="3D Camera Views">
+                  <button class="camera-btn active" data-view="perspective" data-camera="overview">P: 3D</button>
+                  <button class="camera-btn" data-view="ortho-top" data-camera="ortho-top">T: Top</button>
+                  <button class="camera-btn" data-view="ortho-front" data-camera="ortho-front">F: Front</button>
+                  <span class="cam-sep">|</span>
+                  <button class="camera-btn" data-camera="freezer">Freezer</button>
+                  <button class="camera-btn" data-camera="chiller">Chiller</button>
+                  <button class="camera-btn" data-camera="ambient">Ambient</button>
+                  <button class="camera-btn" data-camera="dock">Dock</button>
+                </nav>
+
+                <div id="minimap-container" class="minimap-overlay-embedded">
+                  <div class="minimap-hdr">
+                    <span>CO5 Minimap</span>
+                    <span id="minimap-outcode-badge" style="font-size:9px; font-family:monospace; color:var(--emerald);">Clip: ACTIVE</span>
+                  </div>
+                  <canvas id="minimap-canvas" class="minimap-canvas" width="160" height="80"></canvas>
+                </div>
+
+                <div class="canvas-hud-top">
+                  <div id="agv-hud-pill" class="status-pill-embedded">
+                    <span style="color:var(--amber); font-weight:600;">🚜 AGV:</span>
+                    <span id="agv-telemetry-status" style="font-family:monospace; color:var(--text);">IDLE (0.0 m/s)</span>
+                  </div>
+
+                  <div id="engine-perf-hud" class="status-pill-embedded right">
+                    <span style="color:var(--cyan); font-weight:600;">⚡</span>
+                    <span id="fps-counter-badge" style="font-family:monospace;">-- FPS</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Earliest FEFO Summary Strip inside Twin -->
+            <div class="bottom-card compact">
+              <div class="card-header">
+                <div class="card-title"><span>📄</span> Next FEFO Dispatch Target</div>
+                <span style="font-size:11px; color:var(--muted);">Total Batches: <strong id="inv-total-batches" style="color:var(--text);">0</strong></span>
+              </div>
+              <div id="inv-earliest-summary" class="fefo-strip">
+                Batch ID: <strong id="inv-summary-batch">--</strong> | Product: <strong id="inv-summary-prod">--</strong> | Qty: <strong id="inv-summary-qty">--</strong> | Expiry: <strong id="inv-summary-exp">--</strong> | Zone: <strong id="inv-summary-zone">--</strong>
+              </div>
+            </div>
+
+            <!-- Batch Inspector Drawer -->
+            <aside id="batch-inspector-drawer" class="panel-card floating-drawer" style="display:none;">
+              <div class="card-header">
+                <div>
+                  <span class="card-title">Batch Inspector</span>
+                  <span id="inspect-fefo-tag" class="status-pill" style="margin-left:6px; display:none; background:rgba(245,158,11,0.2); color:var(--amber);">NEXT FEFO</span>
+                </div>
+                <button class="btn btn-secondary btn-xs modal-close" type="button">✕</button>
+              </div>
+              <div class="kv-stack">
+                <div><span>Batch ID:</span> <strong id="inspect-batch-id">--</strong></div>
+                <div><span>Product:</span> <strong id="inspect-product-name">--</strong></div>
+                <div><span>Quantity:</span> <strong id="inspect-quantity">--</strong></div>
+                <div><span>Zone:</span> <strong id="inspect-zone">--</strong></div>
+                <div><span>Expiry Date:</span> <strong id="inspect-expiry">--</strong></div>
+              </div>
+              <div class="drawer-actions">
+                <button id="btn-inspect-focus" class="btn btn-secondary btn-sm" type="button">Focus 3D</button>
+                <button id="btn-inspect-edit-qty" class="btn btn-secondary btn-sm" type="button">Edit Qty</button>
+                <button id="btn-inspect-delete" class="btn btn-secondary btn-sm text-rose" style="border-color:var(--rose);" type="button">Delete</button>
+                <button id="btn-inspect-dispatch" class="btn btn-amber btn-sm" type="button">Dispatch</button>
+              </div>
+            </aside>
+
+            <!-- Zone Diagnostics Drawer -->
+            <aside id="zone-inspector-drawer" class="panel-card floating-drawer" style="display:none;">
+              <div class="card-header">
+                <span id="zone-inspect-title" class="card-title">Zone Diagnostics</span>
+                <button class="btn btn-secondary btn-xs modal-close" type="button">✕</button>
+              </div>
+              <div class="kv-stack">
+                <div><span>Current Temp:</span> <strong id="zone-inspect-temp" class="text-cyan">--</strong></div>
+                <div><span>Target Temp:</span> <strong id="zone-inspect-target">--</strong></div>
+                <div><span>Compressor:</span> <strong id="zone-inspect-compressor">--</strong></div>
+                <div><span>Telemetry Source:</span> <strong id="zone-inspect-source">--</strong></div>
+              </div>
+              <div class="drawer-subbox">
+                <div class="subbox-title">COA Register Bank</div>
+                <div class="reg-mini-grid">
+                  <div>R0 (Target): <span id="reg-r0" class="text-cyan">--</span></div>
+                  <div>R1 (Current): <span id="reg-r1" class="text-cyan">--</span></div>
+                  <div>R2 (Error): <span id="reg-r2" class="text-amber">--</span></div>
+                  <div>R3 (Control): <span id="reg-r3">--</span></div>
+                  <div style="grid-column:1/3;">R4 (Energy kWh): <span id="reg-r4" class="text-emerald">--</span></div>
+                </div>
+              </div>
+              <div class="kv-stack" style="margin-top:8px;">
+                <div><span>Power Cost:</span> <strong id="zone-inspect-cost" class="text-amber">₹0.00</strong></div>
+                <div><span>Duty Cycle:</span> <strong id="zone-inspect-duty" class="text-cyan">0.0%</strong></div>
+                <div><span>Hysteresis Savings:</span> <strong id="zone-inspect-savings" class="text-emerald">₹0.00</strong></div>
+              </div>
+            </aside>
+
+            <!-- CG Studio Controls Panel -->
+            <aside id="cg-controls-panel" class="cg-controls-panel" style="display:none;">
+              <div class="card-header">
+                <span class="card-title">⚙ CG Studio Controls (CO1-CO6)</span>
+                <button id="btn-close-cg-panel" class="btn btn-secondary btn-xs" type="button">✕</button>
+              </div>
+              <div class="cg-section">
+                <div class="subbox-title text-cyan">CO2 Geometric Transformations</div>
+                <div class="form-group">
+                  <label class="form-label" for="cg-transform-target">Target Object:</label>
+                  <select id="cg-transform-target" class="form-select">
+                    <option value="agv">Autonomous Forklift (AGV)</option>
+                    <option value="rackFreezer">Freezer Rack Structure</option>
+                    <option value="selectedPallet">Selected Batch Pallet</option>
+                  </select>
+                </div>
+                <div class="grid-2-tight">
+                  <div>
+                    <label class="form-label">Translate X (<span id="val-tx">0.0</span>)</label>
+                    <input id="slider-tx" type="range" min="-10" max="10" step="0.2" value="0">
+                  </div>
+                  <div>
+                    <label class="form-label">Translate Z (<span id="val-tz">0.0</span>)</label>
+                    <input id="slider-tz" type="range" min="-10" max="10" step="0.2" value="0">
+                  </div>
+                  <div>
+                    <label class="form-label">Rotate Y (<span id="val-ry">0</span>°)</label>
+                    <input id="slider-ry" type="range" min="-180" max="180" step="5" value="0">
+                  </div>
+                  <div>
+                    <label class="form-label">Scale (<span id="val-s">1.0</span>x)</label>
+                    <input id="slider-s" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
+                  </div>
+                </div>
+              </div>
+              <div class="cg-section">
+                <div class="subbox-title text-amber">CO5 Cohen-Sutherland Clipping</div>
+                <div class="row-between">
+                  <span style="font-size:12px;">Minimap Clipping:</span>
+                  <button id="btn-toggle-clip-minimap" class="btn btn-secondary btn-xs" type="button">Toggle [C]</button>
+                </div>
+              </div>
+              <div class="cg-section">
+                <div class="subbox-title text-emerald">CO6 Lighting &amp; Shaders</div>
+                <div class="form-group">
+                  <label class="form-label">Ambient Lighting</label>
+                  <input id="slider-ambient-light" type="range" min="0" max="1.5" step="0.05" value="0.6">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Zone Spotlights</label>
+                  <input id="slider-spot-light" type="range" min="0" max="2.0" step="0.1" value="1.0">
+                </div>
+                <label class="row-between toggle-row"><span>Dynamic Shadows</span><input id="chk-shadows" type="checkbox" checked></label>
+                <label class="row-between toggle-row"><span>Wireframe Mode</span><input id="chk-wireframe" type="checkbox"></label>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 3. LIVE MONITORING                                                  -->
+        <!-- =================================================================== -->
+        <section id="view-monitoring" class="workspace-view">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Live Telemetry &amp; Hardware Monitoring</h2>
+                <p class="section-subtitle">Real-time zone thermal curve (populated strictly from live backend updates), COA registers, hardware sensor ingestion, and Java server stream.</p>
+              </div>
+              <div class="action-bar-group">
+                <span id="mon-source-badge" class="provenance-badge simulation">TWIN SIMULATION</span>
+                <button id="btn-mon-cycle" class="btn btn-primary" type="button">⟳ Trigger Cycle</button>
+              </div>
+            </div>
+
+            <div class="studio-bottom-grid">
+              <div class="bottom-card">
+                <div class="card-header">
+                  <div class="card-title"><span>📈</span> Live Zone Temperature Stream</div>
+                  <div class="chart-legend-top">
+                    <span class="legend-tag cold"><span class="line-dot cold"></span> Freezer</span>
+                    <span class="legend-tag chill"><span class="line-dot chill"></span> Chiller</span>
+                    <span class="legend-tag ambient"><span class="line-dot ambient"></span> Ambient</span>
+                  </div>
+                </div>
+                <div class="chart-container-box">
+                  <svg id="live-temp-chart-svg" width="100%" height="180" viewBox="0 0 600 180"></svg>
+                </div>
+                <div class="coa-terminal-strip">
+                  <div class="term-line header">R0 = Target | R1 = Current | R2 = Error | R3 = Control | R4 = Energy</div>
+                  <div id="term-line-freezer" class="term-line">FREEZER  | awaiting live telemetry...</div>
+                  <div id="term-line-chiller" class="term-line">CHILLER  | awaiting live telemetry...</div>
+                  <div id="term-line-ambient" class="term-line">AMBIENT  | awaiting live telemetry...</div>
+                </div>
+              </div>
+
+              <div class="bottom-right-col">
+                <div class="bottom-card compact">
+                  <div class="card-header">
+                    <div class="card-title"><span>⚡</span> COA Control Registers (R0–R4)</div>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="coa-registers-table">
+                      <thead>
+                        <tr>
+                          <th>Register</th>
+                          <th class="th-freezer">Freezer</th>
+                          <th class="th-chiller">Chiller</th>
+                          <th class="th-ambient">Ambient</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr><td class="reg-label">R0 Target</td><td id="tbl-r0-freezer" class="reg-val">--</td><td id="tbl-r0-chiller" class="reg-val">--</td><td id="tbl-r0-ambient" class="reg-val">--</td></tr>
+                        <tr><td class="reg-label">R1 Current</td><td id="tbl-r1-freezer" class="reg-val">--</td><td id="tbl-r1-chiller" class="reg-val">--</td><td id="tbl-r1-ambient" class="reg-val">--</td></tr>
+                        <tr><td class="reg-label">R2 Error</td><td id="tbl-r2-freezer" class="reg-val">--</td><td id="tbl-r2-chiller" class="reg-val">--</td><td id="tbl-r2-ambient" class="reg-val">--</td></tr>
+                        <tr><td class="reg-label">R3 Control</td><td id="tbl-r3-freezer" class="reg-val">--</td><td id="tbl-r3-chiller" class="reg-val">--</td><td id="tbl-r3-ambient" class="reg-val">--</td></tr>
+                        <tr><td class="reg-label">R4 Energy</td><td id="tbl-r4-freezer" class="reg-val">--</td><td id="tbl-r4-chiller" class="reg-val">--</td><td id="tbl-r4-ambient" class="reg-val">--</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Real Hardware Sensor Gateway Ingestion -->
+                <div class="bottom-card compact">
+                  <div class="card-header">
+                    <div class="card-title"><span>🔌</span> Hardware IoT Sensor Ingest</div>
+                    <span style="font-size:10px; color:var(--muted);">POST /api/sensors/ingest</span>
+                  </div>
+                  <form id="form-hw-ingest" class="ingest-form-grid">
+                    <select id="hw-sensor-id" class="form-select">
+                      <option value="SENSOR01">SENSOR01 (Freezer)</option>
+                      <option value="SENSOR04">SENSOR04 (Chiller)</option>
+                      <option value="SENSOR07">SENSOR07 (Ambient)</option>
+                    </select>
+                    <select id="hw-zone-name" class="form-select">
+                      <option value="Freezer">Freezer</option>
+                      <option value="Chiller">Chiller</option>
+                      <option value="Ambient">Ambient</option>
+                    </select>
+                    <input id="hw-temp-input" class="form-input" type="number" step="0.1" placeholder="Temp °C" required>
+                    <input id="hw-hum-input" class="form-input" type="number" step="0.1" placeholder="Humidity %" value="65" required>
+                    <button class="btn btn-emerald" type="submit" style="grid-column:1/-1;">Push Hardware Telemetry</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Backend Telemetry Logs -->
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">☕ Live Java Backend &amp; Database Transaction Log Stream</span>
+                <button id="btn-clear-logs" class="btn btn-secondary btn-xs" type="button">Clear Console</button>
+              </div>
+              <div id="java-log-console" class="log-console">
+                <div class="log-row"><span class="log-tag server">SERVER</span><span>Connecting to live Java log stream...</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 4. INVENTORY MANAGEMENT                                             -->
+        <!-- =================================================================== -->
+        <section id="view-inventory" class="workspace-view">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Inventory Management (FEFO Ledger)</h2>
+                <p class="section-subtitle">Centralized batch ledger synchronized across Windows, Android, iOS, Web, and 3D Digital Twin.</p>
+              </div>
+              <div class="action-bar-group">
+                <button id="btn-inv-sync" class="btn btn-secondary" type="button">🔄 Sync Server</button>
+                <button id="btn-inv-add" class="btn btn-primary" type="button">+ Add Batch</button>
+                <button id="btn-inv-dispatch" class="btn btn-amber" type="button">⚡ Dispatch Next FEFO</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="filter-bar">
+                <input id="inv-page-search" class="form-input" type="text" placeholder="Search Batch ID or Product Name..." style="flex:1; min-width:200px;">
+                <select id="inv-page-zone" class="form-select" style="width:180px;">
+                  <option value="ALL">All Zones</option>
+                  <option value="Freezer">Freezer (-20°C)</option>
+                  <option value="Chiller">Chiller (4°C)</option>
+                  <option value="Ambient">Ambient (25°C)</option>
+                </select>
+                <span id="inv-page-summary" class="status-pill text-cyan">0 batches · 0 units</span>
+              </div>
+
+              <div class="table-responsive desktop-table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Batch ID</th>
+                      <th>Product Name</th>
+                      <th>Zone</th>
+                      <th>Quantity</th>
+                      <th>Expiry Date</th>
+                      <th>Expiry Status</th>
+                      <th style="text-align:right;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inv-page-tbody"></tbody>
+                </table>
+              </div>
+
+              <!-- Mobile Touch Card Stack -->
+              <div id="inv-mobile-cards" class="mobile-cards-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 5. WAREHOUSE ZONES                                                  -->
+        <!-- =================================================================== -->
+        <section id="view-zones" class="workspace-view">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Warehouse Storage Zones &amp; Thermal Control</h2>
+                <p class="section-subtitle">Configure setpoints, monitor compressor duty cycles, inspect energy cost, and run door-breach drills.</p>
+              </div>
+              <button id="btn-zones-refresh" class="btn btn-secondary" type="button">⟳ Refresh Zones</button>
+            </div>
+
+            <div id="zones-detail-grid" class="grid-3"></div>
+
+            <div id="coa-energy-card" class="card">
+              <div class="card-header">
+                <div>
+                  <div style="font-size:13px; font-weight:700; color:var(--emerald);">⚡ Energy Cost &amp; Hysteresis Efficiency Tracker</div>
+                  <div style="font-size:11px; color:var(--muted);">Live R4 Register kWh Consumption, Duty-Cycle % &amp; Tariff Cost</div>
+                </div>
+                <div class="status-pill">Total Bill: <strong id="coa-total-energy-cost" style="color:var(--amber); margin-left:4px;">₹0.00</strong></div>
+              </div>
+              <div class="energy-split">
+                <div id="coa-energy-breakdown" class="grid-3-tight"></div>
+                <div class="chart-box-dark">
+                  <svg id="coa-energy-svg" width="100%" height="125" viewBox="0 0 360 125"></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 6. TEMPERATURE ANALYTICS                                            -->
+        <!-- =================================================================== -->
+        <section id="view-analytics" class="workspace-view">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">IoT Big-Data Temperature Analytics</h2>
+                <p class="section-subtitle">Server-side hourly downsampling across 9 warehouse IoT sensors and linear regression drift forecasting.</p>
+              </div>
+              <div class="action-bar-group">
+                <span id="analytics-source-pill" class="provenance-badge db">CHECKING SOURCE</span>
+                <select id="analytics-sensor-select" class="form-select" style="width:160px;"></select>
+                <select id="analytics-sensor-select-2" class="form-select" style="width:160px;">
+                  <option value="none">Overlay: None</option>
+                </select>
+                <button id="btn-analytics-focus-3d" class="btn btn-secondary" type="button">Focus in 3D</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid four-col">
+              <div class="kpi-card cyan">
+                <div class="kpi-label">Historical Records</div>
+                <div class="kpi-value" id="stat-total-records">--</div>
+                <div class="kpi-sub" id="stat-dataset-range">Dataset span</div>
+              </div>
+              <div class="kpi-card emerald">
+                <div class="kpi-label">Average Temperature</div>
+                <div class="kpi-value" id="stat-avg-temp">-- °C</div>
+                <div class="kpi-sub">Across selected sensor</div>
+              </div>
+              <div class="kpi-card amber">
+                <div class="kpi-label">Average Humidity</div>
+                <div class="kpi-value" id="stat-avg-hum">-- %</div>
+                <div class="kpi-sub">Relative humidity</div>
+              </div>
+              <div class="kpi-card rose">
+                <div class="kpi-label">Outliers Detected</div>
+                <div class="kpi-value" id="stat-anomaly-count">--</div>
+                <div class="kpi-sub">Rule + Z-score checks</div>
+              </div>
+            </div>
+
+            <div class="card" style="border-color:rgba(56,189,248,0.3);">
+              <div class="section-header-row" style="margin-bottom:0;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <span style="font-size:13px; font-weight:700; color:var(--cyan);">📈 Linear Regression Thermal Drift Forecast</span>
+                  <span id="forecast-risk-badge" class="status-pill text-emerald">Risk: LOW</span>
+                </div>
+                <div style="font-size:11px; font-family:monospace; color:var(--muted);">
+                  Slope (&beta;₁): <strong id="forecast-slope" class="text-cyan">0.000 °C/hr</strong> |
+                  R²: <strong id="forecast-r2" class="text-amber">--</strong> |
+                  Projected Breach: <strong id="forecast-breach-time" class="text-emerald">--</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="position:relative;">
+              <div id="chart-tooltip" class="chart-tooltip"></div>
+              <div class="card-header">
+                <span class="card-title">Hourly Downsampled Temperature Trend Line</span>
+                <span id="analytics-perf-badge" style="font-size:11px; color:var(--cyan);">Loading points...</span>
+              </div>
+              <div class="chart-box-dark">
+                <svg id="analytics-chart-svg" width="100%" height="240" viewBox="0 0 900 240"></svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 7. ANOMALY DETECTION                                                -->
+        <!-- =================================================================== -->
+        <section id="view-anomalies" class="workspace-view">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Anomaly Detection &amp; Enterprise Alert Center</h2>
+                <p class="section-subtitle">Real-time thermal breach, expiry, and low-stock alert workflows combined with statistical Z-score sensor outlier scanning.</p>
+              </div>
+              <div class="action-bar-group">
+                <button id="btn-anom-ack-all" class="btn btn-secondary" type="button">Acknowledge All</button>
+                <button id="btn-anom-refresh" class="btn btn-primary" type="button">⟳ Re-Scan Anomalies</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">🔔 Live Operational Alerts</span>
+                  <span id="anom-alert-count" class="status-pill text-rose">0 active</span>
+                </div>
+                <div id="anom-alerts-list" class="scroll-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">🧪 Statistical Sensor Outlier Scanner</span>
+                  <span id="anom-sensor-source" class="provenance-badge db">CHECKING</span>
+                </div>
+                <div class="filter-bar" style="margin-bottom:10px;">
+                  <select id="anom-sensor-select" class="form-select" style="flex:1;"></select>
+                  <label class="inline-label">Z &ge; <input id="anom-zscore-input" class="form-input" type="number" step="0.1" min="1" max="6" value="2.5" style="width:72px;"></label>
+                  <button id="btn-run-anomaly-scan" class="btn btn-amber btn-sm" type="button">Scan</button>
+                </div>
+                <div id="analytics-anomalies-list" class="scroll-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 8. DISPATCH MANAGEMENT                                              -->
+        <!-- =================================================================== -->
+        <section id="view-dispatch" class="workspace-view">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">FEFO Dispatch Management &amp; LIFO Undo</h2>
+                <p class="section-subtitle">First-Expired, First-Out dispatch scheduler with persistent audit trail and LIFO Stack Undo restoration.</p>
+              </div>
+              <div class="action-bar-group">
+                <button id="btn-disp-undo" class="btn btn-secondary" style="border-color:rgba(245,158,11,0.5); color:var(--amber);" type="button">↩ Undo Last Dispatch</button>
+                <button id="btn-disp-execute" class="btn btn-amber" type="button">⚡ Dispatch Next FEFO</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">📦 Next Recommended FEFO Batch</span>
+                  <span class="status-pill text-amber">O(1) Min-Heap Peek</span>
+                </div>
+                <div id="disp-next-card" class="fefo-highlight-box">Loading...</div>
+              </div>
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">📚 Active LIFO Undo Stack</span>
+                  <span class="status-pill">Depth: <strong id="disp-stack-depth">0</strong></span>
+                </div>
+                <div id="disp-stack-preview" class="compact-list">Stack empty.</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">📜 Persistent Dispatch Audit Log</span>
+                <span id="disp-history-source" class="provenance-badge db">CHECKING</span>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Batch ID</th>
+                      <th>Product</th>
+                      <th>Qty</th>
+                      <th>Zone</th>
+                      <th>Expiry</th>
+                      <th>Dispatched By</th>
+                      <th>Timestamp</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="disp-history-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 9. REPORTS & ANALYTICS (+ PRESERVED DSA / COA / JAVA STUDIO)        -->
+        <!-- =================================================================== -->
+        <section id="view-reports" class="workspace-view">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Reports, Executive Audits &amp; Engineering Studio</h2>
+                <p class="section-subtitle">Download compliance reports or inspect live DSA (CO1–CO5), COA Hardware (CO1–CO4), and Java OOP engines.</p>
+              </div>
+              <div class="action-bar-group">
+                <button id="btn-export-audit" class="btn btn-primary" type="button">📥 Export CSV Audit</button>
+                <button id="btn-export-json" class="btn btn-secondary" type="button">📄 Export JSON Audit</button>
+              </div>
+            </div>
+
+            <!-- Sub-navigation preserving all academic/engineering studios -->
+            <div class="subtab-bar">
+              <button class="subtab-btn active" data-subtab="rep-executive" type="button">📊 Executive Report</button>
+              <button class="subtab-btn" data-subtab="rep-dsa" type="button">🌲 DSA Studio (CO1–CO5)</button>
+              <button class="subtab-btn" data-subtab="rep-coa" type="button">⚡ COA Hardware (CO1–CO4)</button>
+              <button class="subtab-btn" data-subtab="rep-java" type="button">☕ Java OOP Mirror</button>
+            </div>
+
+            <!-- Sub-view A: Executive Report -->
+            <div id="subview-rep-executive" class="subview active">
+              <div class="grid-2">
+                <div class="card">
+                  <div class="card-header"><span class="card-title">Expiry Risk Distribution</span></div>
+                  <div id="rep-expiry-breakdown" class="compact-list">Loading...</div>
+                </div>
+                <div class="card">
+                  <div class="card-header"><span class="card-title">Units Stored by Zone</span></div>
+                  <div id="rep-zone-units" class="compact-list">Loading...</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-view B: Preserved DSA Operations Studio (CO1 - CO5) -->
+            <div id="subview-rep-dsa" class="subview">
+              <div class="row-between" style="margin-bottom:12px;">
+                <span class="card-title">Data Structures &amp; Algorithms Telemetry</span>
+                <button id="btn-refresh-dsa" class="btn btn-secondary btn-sm" type="button">⟳ Refresh DSA Telemetry</button>
+              </div>
+
+              <div class="grid-2" style="margin-bottom:16px;">
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <div style="font-size:13px; font-weight:700; color:var(--cyan);">CO1 · Circular Array Buffer</div>
+                      <div style="font-size:11px; color:var(--muted);">SensorReading Rolling Memory Layout</div>
+                    </div>
+                    <div class="status-pill">Moving Avg: <strong id="dsa-moving-avg" class="text-cyan">-- °C</strong></div>
+                  </div>
+                  <div id="dsa-circular-buffer-grid" class="grid-5-tight"></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <div style="font-size:13px; font-weight:700; color:var(--amber);">CO3 · Stack (LIFO) &amp; Alert Queue</div>
+                    </div>
+                    <button id="btn-dsa-undo" class="btn btn-amber btn-xs" type="button">↩ Undo Last Dispatch</button>
+                  </div>
+                  <div class="grid-2-tight">
+                    <div>
+                      <div class="subbox-title">Dispatch Stack (Depth: <span id="dsa-stack-depth">0</span>)</div>
+                      <div id="dsa-stack-items" class="mini-scroll-box"></div>
+                    </div>
+                    <div>
+                      <div class="subbox-title">FIFO Alert Queue</div>
+                      <div id="dsa-alert-items" class="mini-scroll-box"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card" style="margin-bottom:16px;">
+                <div class="card-header">
+                  <div>
+                    <div style="font-size:13px; font-weight:700; color:var(--emerald);">CO2 · Linked List Architectures</div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button id="btn-dll-forward" class="btn btn-secondary btn-xs" type="button">▶ Forward</button>
+                    <button id="btn-dll-backward" class="btn btn-secondary btn-xs" type="button">◀ Backward</button>
+                  </div>
+                </div>
+                <div class="grid-3">
+                  <div><div class="subbox-title">Singly Linked List</div><div id="dsa-sll-display" class="mono-box"></div></div>
+                  <div><div class="subbox-title">Doubly Linked List</div><div id="dsa-dll-display" class="mono-box"></div></div>
+                  <div><div class="subbox-title">Circular Linked List</div><div id="dsa-cll-display" class="mono-box"></div></div>
+                </div>
+              </div>
+
+              <div class="grid-2" style="margin-bottom:16px;">
+                <div class="card">
+                  <div class="card-header"><div style="font-size:13px; font-weight:700; color:var(--purple);">CO4 · Searching &amp; Sorting Benchmark</div></div>
+                  <div style="display:flex; gap:8px; margin-bottom:10px;">
+                    <input id="input-dsa-search-query" class="form-input" type="text" placeholder="Batch ID or Product (e.g. CF001)..." style="flex:1;">
+                    <button id="btn-run-search-compare" class="btn btn-primary btn-sm" type="button">Compare</button>
+                  </div>
+                  <div id="dsa-search-match-result" style="font-size:11px; color:var(--muted); margin-bottom:8px;"></div>
+                  <div class="grid-2-tight" style="margin-bottom:10px;">
+                    <div class="stat-dark-box"><div>Linear Search</div><strong class="text-cyan"><span id="linear-search-steps">--</span> steps</strong><div class="muted-xs"><span id="linear-search-time">--</span> ns</div></div>
+                    <div class="stat-dark-box"><div>Binary Search</div><strong class="text-emerald"><span id="binary-search-steps">--</span> steps</strong><div class="muted-xs"><span id="binary-search-time">--</span> ns</div></div>
+                  </div>
+                  <div class="row-between" style="flex-wrap:wrap; gap:6px;">
+                    <span class="muted-xs">Multi-Key Sorter:</span>
+                    <div style="display:flex; gap:6px;">
+                      <button class="btn btn-secondary btn-xs btn-sort" data-sort="expiry" type="button">Expiry</button>
+                      <button class="btn btn-secondary btn-xs btn-sort" data-sort="quantity" type="button">Quantity</button>
+                      <button class="btn btn-secondary btn-xs btn-sort" data-sort="batchId" type="button">Batch ID</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <div style="font-size:13px; font-weight:700; color:var(--cyan);">CO5 · Custom Hash Table (O(1) Avg)</div>
+                    <div class="status-pill">Load: <strong id="hash-load-factor" class="text-cyan">0.00</strong></div>
+                  </div>
+                  <div style="display:flex; gap:8px; margin-bottom:8px;">
+                    <input id="input-hash-key" class="form-input" type="text" placeholder="Lookup Batch ID or Product..." style="flex:1;">
+                    <button id="btn-hash-lookup" class="btn btn-secondary btn-sm" type="button">O(1) Lookup</button>
+                  </div>
+                  <div id="hash-lookup-result" style="font-size:11px; color:var(--muted); margin-bottom:8px;">Computed hash: --</div>
+                  <div id="hash-buckets-container" class="buckets-grid"></div>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="card">
+                  <div class="card-header">
+                    <span class="card-title">Interactive DSA Step Animator</span>
+                    <div style="display:flex; gap:4px;">
+                      <button id="btn-anim-play" class="btn btn-emerald btn-xs" type="button">▶</button>
+                      <button id="btn-anim-pause" class="btn btn-secondary btn-xs" type="button">⏸</button>
+                      <button id="btn-anim-step" class="btn btn-primary btn-xs" type="button">⏭</button>
+                      <button id="btn-anim-reset" class="btn btn-secondary btn-xs" type="button">↺</button>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; margin-bottom:8px;">
+                    <select id="anim-algo-select" class="form-select" style="flex:1;">
+                      <option value="binarySearch">Binary Search (Sorted Array)</option>
+                      <option value="heapSift">FEFO Min-Heap Sift-Up</option>
+                      <option value="hashChain">Hash Table Chaining</option>
+                    </select>
+                    <input id="anim-target-input" class="form-input" type="text" placeholder="Key (e.g. 42)" style="width:96px;">
+                  </div>
+                  <div id="animator-canvas-container" class="animator-box"><div id="animator-visual-stage" class="animator-stage"></div></div>
+                  <div id="animator-status-text" class="mono-status">Ready.</div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <span class="card-title">Empirical Big-O Benchmark Engine</span>
+                    <button id="btn-run-big-o" class="btn btn-amber btn-xs" type="button">⚡ Run 10K</button>
+                  </div>
+                  <div class="chart-box-dark"><svg id="benchmark-chart-svg" width="100%" height="150" viewBox="0 0 500 150"></svg></div>
+                  <div class="bench-legend">
+                    <span><strong class="text-rose">■ Linear:</strong> <span id="bench-lin-10k">--</span> ns</span>
+                    <span><strong class="text-cyan">■ Binary:</strong> <span id="bench-bin-10k">--</span> ns</span>
+                    <span><strong class="text-emerald">■ Hash:</strong> <span id="bench-hash-10k">--</span> ns</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-view C: Preserved COA Hardware & Pipeline (CO1 - CO4) -->
+            <div id="subview-rep-coa" class="subview">
+              <div class="row-between" style="margin-bottom:12px;">
+                <span class="card-title">x86-64 Registers, ALU &amp; 5-Stage Pipeline</span>
+                <button id="btn-refresh-coa" class="btn btn-secondary btn-sm" type="button">⟳ Refresh COA</button>
+              </div>
+              <div class="grid-2" style="margin-bottom:16px;">
+                <div class="card">
+                  <div class="card-header"><span class="card-title">x86-64 Microprocessor Registers</span></div>
+                  <div class="grid-5-tight" style="margin-bottom:10px;">
+                    <div class="stat-dark-box"><div>RAX</div><strong id="coa-reg-eax" class="text-cyan">--</strong></div>
+                    <div class="stat-dark-box"><div>RBX</div><strong id="coa-reg-ebx" class="text-cyan">--</strong></div>
+                    <div class="stat-dark-box"><div>RCX</div><strong id="coa-reg-ecx" class="text-amber">--</strong></div>
+                    <div class="stat-dark-box"><div>RDX</div><strong id="coa-reg-edx" class="text-emerald">--</strong></div>
+                    <div class="stat-dark-box"><div>RSI</div><strong id="coa-reg-esi" class="text-purple">--</strong></div>
+                  </div>
+                  <div class="rflags-bar">
+                    <span>RFLAGS:</span>
+                    <span>ZF: <strong id="coa-flag-zf">0</strong></span>
+                    <span>SF: <strong id="coa-flag-sf">0</strong></span>
+                    <span>CF: <strong id="coa-flag-cf">0</strong></span>
+                    <span>OF: <strong id="coa-flag-of">0</strong></span>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="card-header"><span class="card-title">Cooling Decision Assembly Kernel (x86-64)</span></div>
+                  <pre class="code-box">MOV RCX, RBX  ; Current Temp -> RCX
+SUB RCX, RAX  ; Error = Current - Target
+CMP RCX, 20   ; Compare against +2.0°C
+JG  COOLING_ON
+MOV RDX, 0    ; Compressor OFF
+JMP DONE
+COOLING_ON: MOV RDX, 1
+DONE: RET</pre>
+                </div>
+              </div>
+
+              <div class="card" style="margin-bottom:16px;">
+                <div class="card-header"><span class="card-title">CO3 · Computer Arithmetic Unit (ALU &amp; Shift-Add)</span></div>
+                <div class="grid-3" style="margin-bottom:8px;">
+                  <div class="stat-dark-box"><div>Operand A</div><strong id="alu-op-a" class="text-cyan">--</strong><div class="muted-xs">Bin: <span id="alu-op-a-bin">--</span> | Hex: <span id="alu-op-a-hex">--</span></div></div>
+                  <div class="stat-dark-box"><div>Operand B</div><strong id="alu-op-b" class="text-cyan">--</strong><div class="muted-xs">Bin: <span id="alu-op-b-bin">--</span> | Hex: <span id="alu-op-b-hex">--</span></div></div>
+                  <div class="stat-dark-box"><div>ALU Ops</div><div>ADD: <strong id="alu-res-add" class="text-emerald">--</strong> | SUB: <strong id="alu-res-sub">--</strong></div><div>MUL: <strong id="alu-res-mul" class="text-amber">--</strong> | DIV: <strong id="alu-res-div">--</strong></div></div>
+                </div>
+                <div id="alu-shift-add-steps" class="mono-box"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">CO4 · 5-Stage Instruction Pipeline</span>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <label style="font-size:11px; display:flex; align-items:center; gap:4px;"><input type="checkbox" id="chk-data-forwarding" checked> EX-EX Forwarding</label>
+                    <button id="btn-pipeline-step" class="btn btn-primary btn-xs" type="button">▶ +1 Cycle</button>
+                    <button id="btn-pipeline-reset" class="btn btn-secondary btn-xs" type="button">↺ Reset</button>
+                    <span class="status-pill">Cycle: <strong id="pipe-metric-cycle">1</strong> | Stalls: <strong id="pipe-metric-stalls">0</strong> | CPI: <strong id="pipe-metric-cpi">1.00</strong></span>
+                  </div>
+                </div>
+                <div class="table-responsive">
+                  <table class="pipeline-table">
+                    <thead><tr><th>Cycle</th><th>IF</th><th>ID</th><th>EX</th><th>MEM</th><th>WB</th><th>Hazard / Action</th></tr></thead>
+                    <tbody id="pipeline-tbody"></tbody>
+                  </table>
+                </div>
+                <div class="grid-2" style="margin-top:12px;">
+                  <div class="stat-dark-box"><div class="subbox-title text-cyan">Hardwired Control Signals</div><div id="hardwired-signals-table" class="mono-inline"></div></div>
+                  <div class="stat-dark-box"><div class="subbox-title text-amber">Microprogrammed Control ROM</div><div id="microprogrammed-signals-table" class="mono-inline"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-view D: Java OOP Architecture Mirror -->
+            <div id="subview-rep-java" class="subview">
+              <div class="card" style="margin-bottom:16px;">
+                <div class="card-header">
+                  <span class="card-title">Live Java Swing Dashboard Mirror (Dashboard.java)</span>
+                  <button id="btn-launch-swing-desktop" class="btn btn-emerald btn-sm" type="button">🖥 Launch Swing Window</button>
+                </div>
+                <div class="grid-3">
+                  <div class="stat-dark-box"><div>Freezer Zone</div><strong id="java-freezer-temp" class="text-cyan">-- °C</strong><div class="muted-xs">Status: <span id="java-freezer-status">--</span> | <span id="java-freezer-comp">--</span></div></div>
+                  <div class="stat-dark-box"><div>Chiller Zone</div><strong id="java-chiller-temp" class="text-emerald">-- °C</strong><div class="muted-xs">Status: <span id="java-chiller-status">--</span> | <span id="java-chiller-comp">--</span></div></div>
+                  <div class="stat-dark-box"><div>Ambient Zone</div><strong id="java-ambient-temp" class="text-amber">-- °C</strong><div class="muted-xs">Status: <span id="java-ambient-status">--</span> | <span id="java-ambient-comp">--</span></div></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header"><span class="card-title">Java OOP Class Hierarchy &amp; Runtime Polymorphism</span></div>
+                <pre class="code-box">StorageZone (abstract)
+├── runCycle()              // Encapsulates CoolingALU &amp; CppBridge IPC
+├── abstract isTemperatureSafe()
+├── RefrigeratedZone extends StorageZone
+│   └── FreezerZone implements TemperatureControl, InventoryAware
+├── ChillerZone extends StorageZone
+└── AmbientZone extends StorageZone</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 10. SETTINGS                                                        -->
+        <!-- =================================================================== -->
+        <section id="view-settings" class="workspace-view">
+          <div class="page-container">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title">Platform Settings, Connectivity &amp; Offline Sync</h2>
+                <p class="section-subtitle">Configure remote backend API URL, authentication, 3D rendering quality, notifications, and offline sync queue.</p>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header"><span class="card-title">🌐 Centralized Backend Server Connection</span></div>
+                <div class="form-group">
+                  <label class="form-label" for="settings-api-url">Backend API Base URL (blank = same origin)</label>
+                  <input id="settings-api-url" class="form-input" type="url" placeholder="https://api.coldflow.example.com or http://192.168.1.50:8080">
+                </div>
+                <div class="action-bar-group">
+                  <button id="btn-save-api-url" class="btn btn-primary btn-sm" type="button">Save &amp; Reconnect</button>
+                  <button id="btn-test-api-url" class="btn btn-secondary btn-sm" type="button">Test Health</button>
+                  <button id="btn-reset-api-url" class="btn btn-secondary btn-sm" type="button">Use Same Origin</button>
+                </div>
+                <div id="settings-conn-diagnostic" class="muted-xs" style="margin-top:10px;">Current endpoint: Same-origin</div>
+              </div>
+
+              <div class="card">
+                <div class="card-header"><span class="card-title">🎨 3D Rendering &amp; Notifications</span></div>
+                <div class="form-group">
+                  <label class="form-label" for="settings-3d-quality">3D Digital Twin Quality Preset</label>
+                  <select id="settings-3d-quality" class="form-select">
+                    <option value="auto">Auto (Desktop High / Mobile Eco)</option>
+                    <option value="high">High (Shadows + Full Particles + 2x DPR)</option>
+                    <option value="balanced">Balanced (Medium DPR + Throttled Minimap)</option>
+                    <option value="eco">Eco (Mobile Battery Saver, Shadows Off)</option>
+                  </select>
+                </div>
+                <div class="row-between" style="margin-top:10px;">
+                  <div>
+                    <div style="font-size:13px; font-weight:600;">Push / Desktop Alert Notifications</div>
+                    <div class="muted-xs">Notify on critical thermal breaches and expiring batches</div>
+                  </div>
+                  <button id="btn-enable-notifications" class="btn btn-emerald btn-sm" type="button">Enable</button>
+                </div>
+                <div class="row-between" style="margin-top:12px;">
+                  <div>
+                    <div style="font-size:13px; font-weight:600;">Install ColdFlow App (PWA)</div>
+                    <div class="muted-xs">Install standalone window on Windows, Android, iOS, or Mac</div>
+                  </div>
+                  <button id="btn-settings-install-pwa" class="btn btn-secondary btn-sm" type="button">Install</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">🔄 Offline Sync Queue &amp; Conflict Resolution</span>
+                  <div class="action-bar-group">
+                    <button id="btn-settings-sync-now" class="btn btn-amber btn-xs" type="button">Sync Now</button>
+                    <button id="btn-settings-clear-cache" class="btn btn-secondary btn-xs" type="button">Clear Cache</button>
+                  </div>
+                </div>
+                <div id="settings-sync-queue-list" class="scroll-list" style="max-height:220px;">No queued actions.</div>
+              </div>
+
+              <div class="card" id="settings-admin-users-card">
+                <div class="card-header">
+                  <span class="card-title">🔐 Account &amp; Access Control</span>
+                  <button id="btn-settings-logout" class="btn btn-secondary btn-xs" type="button">Sign Out</button>
+                </div>
+                <div id="settings-account-info" class="kv-stack" style="margin-bottom:12px;"></div>
+                <div id="admin-create-user-panel" style="display:none; border-top:1px solid var(--line); padding-top:10px;">
+                  <div class="subbox-title text-cyan">Provision New Operator / Viewer (Admin)</div>
+                  <form id="form-create-user" class="ingest-form-grid">
+                    <input id="new-user-username" class="form-input" type="text" placeholder="Username" required>
+                    <input id="new-user-display" class="form-input" type="text" placeholder="Display Name" required>
+                    <input id="new-user-password" class="form-input" type="password" placeholder="Password (8+ chars)" required>
+                    <select id="new-user-role" class="form-select">
+                      <option value="OPERATOR">OPERATOR</option>
+                      <option value="VIEWER">VIEWER</option>
+                      <option value="ADMIN">ADMIN</option>
+                    </select>
+                    <button class="btn btn-primary btn-sm" type="submit" style="grid-column:1/-1;">Create User Account</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Mobile Bottom Navigation Bar -->
+      <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile Navigation">
+        <button class="mobile-nav-btn active" data-tab="overview" type="button"><span>📊</span><small>Overview</small></button>
+        <button class="mobile-nav-btn" data-tab="studio" type="button"><span>🧊</span><small>3D Twin</small></button>
+        <button class="mobile-nav-btn" data-tab="inventory" type="button"><span>📦</span><small>Inventory</small></button>
+        <button class="mobile-nav-btn" data-tab="anomalies" type="button"><span>🚨</span><small>Alerts</small></button>
+        <button id="btn-mobile-more" class="mobile-nav-btn" type="button"><span>☰</span><small>More</small></button>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODALS & SLIDE-OVER DRAWERS                                             -->
+  <!-- ======================================================================= -->
+
+  <!-- Modal: Authentication / Initial Setup Portal -->
+  <div id="auth-gate-modal" class="modal-overlay" style="z-index:3000;">
+    <div class="modal-dialog auth-dialog">
+      <div class="auth-header">
+        <img src="icons/icon-192.png" alt="ColdFlow" class="auth-logo">
+        <div>
+          <h2 class="modal-title" id="auth-modal-title">Sign In to ColdFlow</h2>
+          <p class="muted-xs" id="auth-modal-subtitle">Industrial Cold-Chain Digital Twin &amp; WMS</p>
+        </div>
+      </div>
+
+      <form id="form-auth-login">
+        <div class="form-group" id="auth-displayname-group" style="display:none;">
+          <label class="form-label" for="auth-displayname">Administrator Display Name</label>
+          <input id="auth-displayname" class="form-input" type="text" placeholder="e.g. Facility Lead">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="auth-username">Username</label>
+          <input id="auth-username" class="form-input" type="text" autocomplete="username" placeholder="Enter username" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="auth-password">Password</label>
+          <input id="auth-password" class="form-input" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        </div>
+
+        <details class="auth-server-details">
+          <summary>Backend Server Endpoint</summary>
+          <div class="form-group" style="margin-top:8px;">
+            <input id="auth-api-url" class="form-input" type="url" placeholder="Leave blank for same-origin or enter http(s)://host:port">
+          </div>
+        </details>
+
+        <div id="auth-error-msg" class="auth-error" style="display:none;"></div>
+        <button id="btn-auth-submit" class="btn btn-primary btn-full" type="submit" style="margin-top:12px;">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Inbound Perishable Batch Intake -->
+  <div id="modal-add-batch" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Inbound Perishable Batch Intake</h3>
+        <button class="btn btn-secondary btn-xs modal-close" type="button">✕</button>
+      </div>
+      <form id="form-add-batch">
+        <div class="form-group">
+          <label class="form-label" for="input-batch-id">Batch ID</label>
+          <input id="input-batch-id" class="form-input" type="text" placeholder="e.g. CF012" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-product-name">Product Name</label>
+          <input id="input-product-name" class="form-input" type="text" placeholder="e.g. Organic Strawberries" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-quantity">Quantity (Units)</label>
+          <input id="input-quantity" class="form-input" type="number" min="1" max="1000" value="80" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-expiry-date">Expiry Date</label>
+          <input id="input-expiry-date" class="form-input" type="date" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="select-zone-name">Assigned Storage Zone</label>
+          <select id="select-zone-name" class="form-select" required>
+            <option value="Freezer">Freezer Zone (-20°C)</option>
+            <option value="Chiller" selected>Chiller Zone (4°C)</option>
+            <option value="Ambient">Ambient Zone (25°C)</option>
+          </select>
+        </div>
+        <div id="inbound-slot-banner" class="inbound-banner">
+          <div class="row-between"><span>Zone Remaining Capacity:</span><strong id="inbound-zone-capacity-info" class="text-emerald">--</strong></div>
+          <div class="row-between"><span>Auto-Assigned Rack Slot:</span><strong id="inbound-next-slot-info" class="text-cyan">--</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary modal-close" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Batch &amp; Sync 3D Rack</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Batch Quantity (Replaces native prompt()) -->
+  <div id="modal-edit-qty" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Update Batch Quantity</h3>
+        <button class="btn btn-secondary btn-xs modal-close" type="button">✕</button>
+      </div>
+      <form id="form-edit-qty">
+        <input id="edit-qty-batch-id" type="hidden">
+        <input id="edit-qty-expected" type="hidden">
+        <p id="edit-qty-desc" class="muted-xs" style="margin-bottom:12px;">Updating batch...</p>
+        <div class="form-group">
+          <label class="form-label" for="edit-qty-value">New Quantity (Units)</label>
+          <input id="edit-qty-value" class="form-input" type="number" min="0" max="10000" required>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary modal-close" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Update Quantity</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete Batch (Replaces native confirm()) -->
+  <div id="modal-confirm-delete" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title text-rose">Confirm Batch Deletion</h3>
+        <button class="btn btn-secondary btn-xs modal-close" type="button">✕</button>
+      </div>
+      <p id="confirm-delete-desc" style="font-size:13px; color:var(--text); margin-bottom:16px;">Are you sure?</p>
+      <input id="confirm-delete-batch-id" type="hidden">
+      <div class="modal-actions">
+        <button class="btn btn-secondary modal-close" type="button">Cancel</button>
+        <button id="btn-confirm-delete-submit" class="btn btn-danger" type="button">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Full Warehouse Inventory Quick Viewer -->
+  <div id="modal-inventory-list" class="modal-overlay">
+    <div class="modal-dialog" style="width:860px; max-width:94vw; max-height:86vh; display:flex; flex-direction:column;">
+      <div class="modal-header" style="margin-bottom:12px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h3 class="modal-title">Warehouse Inventory (FEFO Order)</h3>
+          <span id="inventory-modal-summary" class="status-pill text-cyan">0 batches</span>
+        </div>
+        <button class="btn btn-secondary btn-xs modal-close" type="button">✕</button>
+      </div>
+      <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+        <input id="inventory-modal-search" class="form-input" type="text" placeholder="Filter by Batch ID or Product Name..." style="flex:1; min-width:200px;">
+        <select id="inventory-modal-zone" class="form-select" style="width:180px;">
+          <option value="ALL">All Zones</option>
+          <option value="Freezer">Freezer (-20°C)</option>
+          <option value="Chiller">Chiller (4°C)</option>
+          <option value="Ambient">Ambient (25°C)</option>
+        </select>
+      </div>
+      <div class="table-responsive" style="flex:1; border:1px solid var(--line); border-radius:8px; background:rgba(0,0,0,0.28);">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Batch ID</th><th>Product Name</th><th>Zone</th><th>Qty</th><th>Expiry</th><th style="text-align:right;">Actions</th></tr>
+          </thead>
+          <tbody id="inventory-modal-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-down Enterprise Alert Center Drawer -->
+  <aside id="alert-center-drawer" class="panel-card alert-drawer" style="display:none;">
+    <div class="card-header" style="margin-bottom:10px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="card-title">🔔 Enterprise Alert Center</span>
+        <span id="alert-drawer-count" class="status-pill text-rose">0 unread</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button id="btn-ack-all-alerts" class="btn btn-secondary btn-xs" type="button">Ack All</button>
+        <button id="btn-close-alert-drawer" class="btn btn-secondary btn-xs" type="button">✕</button>
+      </div>
+    </div>
+    <div id="alert-center-list" class="scroll-list" style="max-height:58vh;"></div>
+  </aside>
+
+</body>
+</html>

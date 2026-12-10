@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<classpath>
+	<classpathentry kind="src" path="src"/>
+	<classpathentry kind="src" path="test"/>
+	<classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
+	<classpathentry kind="lib" path="C:/Users/sarth/Downloads/ColdFlow-Digital-Twin-main final/ColdFlow Warehouse Management System/ColdFlow-Digital-Twin-main/Java/lib/gson-2.10.1.jar"/>
+	<classpathentry kind="lib" path="C:/Users/sarth/Downloads/ColdFlow-Digital-Twin-main final/ColdFlow Warehouse Management System/ColdFlow-Digital-Twin-main/Java/lib/postgresql-42.7.14.jar"/>
+	<classpathentry kind="output" path="bin"/>
+</classpath>

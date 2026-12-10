@@ -1,0 +1,54 @@
+# Environment credentials & secret files
+.env
+.env.*
+!.env.example
+*secret*
+**/*secret*
+*credentials*
+**/*credentials*
+
+# Build outputs & bytecode
+bin/
+out/
+Java/bin/
+Java/out/
+*.class
+*.exe
+*.o
+*.obj
+*.out
+
+# Runtime IPC temp files
+cpp/input.txt
+cpp/output.txt
+
+# Logs
+*.log
+logs/
+
+# Nested archive duplicates
+ColdFlow grp project/
+
+# Universal packaging dependencies & generated builds
+node_modules/
+www/
+desktop-win/node_modules/
+desktop-win/dist/
+desktop-win/web/
+android/.gradle/
+android/app/build/
+android/build/
+android/app/src/main/assets/public/
+ios/App/Pods/
+ios/App/App/public/
+ios/DerivedData/
+
+# OS and Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.suo
+*.user
+*.zip

@@ -1,0 +1,57 @@
+{
+  "name": "coldflow-desktop",
+  "version": "3.0.0",
+  "description": "ColdFlow Digital Twin & Cold Storage Warehouse Management System - Windows Desktop Application",
+  "author": "ColdFlow Engineering",
+  "license": "MIT",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "sync:web": "node scripts/copy-web.mjs",
+    "start": "node scripts/copy-web.mjs && electron .",
+    "dist:dir": "node scripts/copy-web.mjs && electron-builder --win dir",
+    "dist": "node scripts/copy-web.mjs && electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^35.1.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.coldflow.digitaltwin.desktop",
+    "productName": "ColdFlow",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "assets/**/*",
+      "web/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "ColdFlow-${version}-win-${arch}-portable.${ext}"
+    },
+    "nsis": {
+      "artifactName": "ColdFlow-${version}-win-${arch}-setup.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
